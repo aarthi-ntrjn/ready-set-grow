@@ -9,6 +9,60 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(forests));
 }
 
+function button(text, className, ariaLabel) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.textContent = text;
+  el.className = className;
+  el.setAttribute('aria-label', ariaLabel);
+  return el;
+}
+
+// Builds a name with Edit and Delete buttons; Edit swaps the name for an input.
+function nameRow(container, name, kind, onRename, onDelete) {
+  container.replaceChildren();
+
+  const nameEl = document.createElement('span');
+  nameEl.className = 'name';
+  nameEl.textContent = name;
+
+  const editBtn = button('Edit', 'secondary', `Edit ${kind} ${name}`);
+  const deleteBtn = button('Delete', 'danger', `Delete ${kind} ${name}`);
+
+  editBtn.addEventListener('click', () => {
+    const form = document.createElement('form');
+    form.className = 'edit-form';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.required = true;
+    input.value = name;
+    input.setAttribute('aria-label', `New name for ${kind} ${name}`);
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'submit';
+    saveBtn.textContent = 'Save';
+
+    const cancelBtn = button('Cancel', 'secondary', `Cancel editing ${kind} ${name}`);
+    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete));
+
+    form.append(input, saveBtn, cancelBtn);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const newName = input.value.trim();
+      if (newName) onRename(newName);
+    });
+
+    container.replaceChildren(form);
+    input.focus();
+    input.select();
+  });
+
+  deleteBtn.addEventListener('click', onDelete);
+
+  container.append(nameEl, editBtn, deleteBtn);
+}
+
 function render() {
   forestsEl.replaceChildren();
   emptyMessageEl.hidden = forests.length > 0;
@@ -18,7 +72,26 @@ function render() {
     section.className = 'forest';
 
     const heading = document.createElement('h2');
-    heading.textContent = forest.name;
+    heading.className = 'row';
+    nameRow(
+      heading,
+      forest.name,
+      'forest',
+      (newName) => {
+        forest.name = newName;
+        save();
+        render();
+      },
+      () => {
+        const message = forest.plants.length
+          ? `Delete ${forest.name} and its ${forest.plants.length} plant(s)?`
+          : `Delete ${forest.name}?`;
+        if (!confirm(message)) return;
+        forests.splice(index, 1);
+        save();
+        render();
+      }
+    );
     section.append(heading);
 
     if (forest.plants.length === 0) {
@@ -28,11 +101,26 @@ function render() {
     } else {
       const list = document.createElement('ul');
       list.className = 'plants';
-      for (const plant of forest.plants) {
+      forest.plants.forEach((plant, plantIndex) => {
         const item = document.createElement('li');
-        item.textContent = plant;
+        item.className = 'row';
+        nameRow(
+          item,
+          plant,
+          'plant',
+          (newName) => {
+            forest.plants[plantIndex] = newName;
+            save();
+            render();
+          },
+          () => {
+            forest.plants.splice(plantIndex, 1);
+            save();
+            render();
+          }
+        );
         list.append(item);
-      }
+      });
       section.append(list);
     }
 
@@ -49,11 +137,11 @@ function render() {
     input.type = 'text';
     input.required = true;
 
-    const button = document.createElement('button');
-    button.type = 'submit';
-    button.textContent = 'Add plant';
+    const addBtn = document.createElement('button');
+    addBtn.type = 'submit';
+    addBtn.textContent = 'Add plant';
 
-    form.append(label, input, button);
+    form.append(label, input, addBtn);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const name = input.value.trim();

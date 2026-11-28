@@ -126,3 +126,50 @@ a:focus-visible {
 .plants {
   padding-left: 1.25rem;
 }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row .name {
+  margin-right: 0.5rem;
+}
+
+.row button,
+.edit-form button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #285d3b;
+  border-radius: 0.4rem;
+  background: #285d3b;
+  color: #fff;
+  font: 0.9rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.row button.secondary,
+.edit-form button.secondary {
+  background: #fff;
+  color: #285d3b;
+}
+
+.row button.danger {
+  border-color: #a32d2d;
+  background: #fff;
+  color: #a32d2d;
+}
+
+.edit-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.edit-form input {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.4rem;
+  font: 1rem system-ui, sans-serif;
+}
