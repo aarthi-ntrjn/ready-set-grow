@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plant database | Ready, Set, Grow!</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="plant-database.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -13,7 +14,15 @@
   <main>
     <a class="back" href="index.html">&larr; Home</a>
     <h1>Plant database</h1>
-    <p>Database coming soon!</p>
+
+    <form id="add-forest" class="inline-form">
+      <label for="forest-name">New forest</label>
+      <input id="forest-name" name="forest" type="text" required>
+      <button type="submit">Add forest</button>
+    </form>
+
+    <p id="empty-message">No forests yet.</p>
+    <div id="forests"></div>
   </main>
 </body>
 </html>

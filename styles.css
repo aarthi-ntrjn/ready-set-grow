@@ -79,3 +79,50 @@ a:focus-visible {
   padding: 0;
   list-style: none;
 }
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.inline-form input {
+  flex: 1 1 14rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.inline-form button {
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #285d3b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.forest {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.forest h2 {
+  margin-top: 0;
+}
+
+.forest .inline-form {
+  margin-bottom: 0;
+}
+
+.plants {
+  padding-left: 1.25rem;
+}
