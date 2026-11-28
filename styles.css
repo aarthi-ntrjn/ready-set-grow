@@ -173,3 +173,50 @@ a:focus-visible {
   border-radius: 0.4rem;
   font: 1rem system-ui, sans-serif;
 }
+
+.plants li {
+  margin-bottom: 1rem;
+}
+
+.details {
+  margin: 0.25rem 0 0;
+  color: #4a6355;
+}
+
+.plant-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.plant-form input,
+.plant-form textarea {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.plant-form button {
+  justify-self: start;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #285d3b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: #4a6355;
+  font-size: 0.9rem;
+}

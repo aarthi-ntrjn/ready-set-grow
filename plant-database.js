@@ -1,12 +1,78 @@
 const STORAGE_KEY = 'ready-set-grow-forests';
 
-const forests = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+// Plants were originally stored as plain name strings.
+const forests = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map((forest) => ({
+  ...forest,
+  plants: forest.plants.map((plant) =>
+    typeof plant === 'string' ? { name: plant, scientificName: '', family: '', description: '' } : plant
+  ),
+}));
 
 const forestsEl = document.getElementById('forests');
 const emptyMessageEl = document.getElementById('empty-message');
 
 function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(forests));
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) return null;
+  return response.json();
+}
+
+async function wikipediaSummary(title) {
+  const summary = await fetchJson(
+    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
+  );
+  return summary && summary.type === 'standard' ? summary : null;
+}
+
+async function gbifPlant(name) {
+  const match = await fetchJson(
+    `https://api.gbif.org/v1/species/match?kingdom=Plantae&name=${encodeURIComponent(name)}`
+  );
+  return match && match.kingdom === 'Plantae' && match.rank !== 'KINGDOM' && match.family ? match : null;
+}
+
+// The Wikipedia page's Wikidata entry gives the scientific name, even when the page title is a common name.
+async function wikidataTaxonName(qid) {
+  if (!qid) return null;
+  const data = await fetchJson(
+    `https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&entity=${qid}&property=P225`
+  );
+  const claim = data && data.claims && data.claims.P225 && data.claims.P225[0];
+  return (claim && claim.mainsnak.datavalue && claim.mainsnak.datavalue.value) || null;
+}
+
+// Looks up a plant by common or scientific name; returns null if nothing is found.
+async function lookupPlant(name) {
+  let summary = await wikipediaSummary(name);
+  if (!summary) {
+    const search = await fetchJson(
+      'https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1' +
+        `&srsearch=${encodeURIComponent(`${name} plant`)}`
+    );
+    const title = search && search.query && search.query.search[0] && search.query.search[0].title;
+    summary = title ? await wikipediaSummary(title) : null;
+  }
+
+  if (summary) {
+    const taxonName = await wikidataTaxonName(summary.wikibase_item);
+    const match = (taxonName && (await gbifPlant(taxonName))) || (await gbifPlant(summary.title));
+    if (match) {
+      return {
+        scientificName: match.canonicalName || match.scientificName,
+        family: match.family,
+        description: summary.extract,
+      };
+    }
+  }
+
+  const match = await gbifPlant(name);
+  return match
+    ? { scientificName: match.canonicalName || match.scientificName, family: match.family, description: '' }
+    : null;
 }
 
 function button(text, className, ariaLabel) {
@@ -103,13 +169,15 @@ function render() {
       list.className = 'plants';
       forest.plants.forEach((plant, plantIndex) => {
         const item = document.createElement('li');
-        item.className = 'row';
+
+        const row = document.createElement('div');
+        row.className = 'row';
         nameRow(
-          item,
-          plant,
+          row,
+          plant.name,
           'plant',
           (newName) => {
-            forest.plants[plantIndex] = newName;
+            plant.name = newName;
             save();
             render();
           },
@@ -119,41 +187,133 @@ function render() {
             render();
           }
         );
+        item.append(row);
+
+        const details = [plant.scientificName, plant.family && `Family: ${plant.family}`].filter(Boolean);
+        if (details.length) {
+          const meta = document.createElement('p');
+          meta.className = 'details';
+          meta.textContent = details.join(' \u00b7 ');
+          item.append(meta);
+        }
+        if (plant.description) {
+          const description = document.createElement('p');
+          description.className = 'details';
+          description.textContent = plant.description;
+          item.append(description);
+        }
+
         list.append(item);
       });
       section.append(list);
     }
 
-    const form = document.createElement('form');
-    form.className = 'inline-form';
-
-    const inputId = `plant-name-${index}`;
-    const label = document.createElement('label');
-    label.htmlFor = inputId;
-    label.textContent = `Add a plant to ${forest.name}`;
-
-    const input = document.createElement('input');
-    input.id = inputId;
-    input.type = 'text';
-    input.required = true;
-
-    const addBtn = document.createElement('button');
-    addBtn.type = 'submit';
-    addBtn.textContent = 'Add plant';
-
-    form.append(label, input, addBtn);
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const name = input.value.trim();
-      if (!name) return;
-      forest.plants.push(name);
-      save();
-      render();
-    });
-    section.append(form);
+    section.append(plantForm(forest, index));
 
     forestsEl.append(section);
   });
+}
+
+function field(id, labelText, control) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field';
+  const label = document.createElement('label');
+  label.htmlFor = id;
+  label.textContent = labelText;
+  control.id = id;
+  wrapper.append(label, control);
+  return wrapper;
+}
+
+function plantForm(forest, index) {
+  const form = document.createElement('form');
+  form.className = 'plant-form';
+
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.required = true;
+
+  const scientificInput = document.createElement('input');
+  scientificInput.type = 'text';
+
+  const familyInput = document.createElement('input');
+  familyInput.type = 'text';
+
+  const descriptionInput = document.createElement('textarea');
+  descriptionInput.rows = 3;
+
+  const status = document.createElement('p');
+  status.className = 'status';
+  status.setAttribute('role', 'status');
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'submit';
+  addBtn.textContent = 'Add plant';
+
+  form.append(
+    field(`plant-name-${index}`, `Add a plant to ${forest.name}`, nameInput),
+    status,
+    field(`plant-scientific-${index}`, 'Scientific name', scientificInput),
+    field(`plant-family-${index}`, 'Family', familyInput),
+    field(`plant-description-${index}`, 'Description', descriptionInput),
+    addBtn
+  );
+
+  // Fields still holding the last auto-filled value (not edited by the user) get replaced by new lookups.
+  const controls = { scientificName: scientificInput, family: familyInput, description: descriptionInput };
+  const autoFilled = { scientificName: '', family: '', description: '' };
+  function applyDetails(details) {
+    for (const [key, control] of Object.entries(controls)) {
+      if (control.value === autoFilled[key]) {
+        autoFilled[key] = details ? details[key] : '';
+        control.value = autoFilled[key];
+      }
+    }
+  }
+
+  // Details are auto-filled after typing pauses; later lookups replace earlier ones.
+  let timer;
+  let lookupId = 0;
+  nameInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    const name = nameInput.value.trim();
+    const id = ++lookupId;
+    if (!name) {
+      applyDetails(null);
+      status.textContent = '';
+      return;
+    }
+    status.textContent = 'Looking up details...';
+    timer = setTimeout(async () => {
+      let details = null;
+      try {
+        details = await lookupPlant(name);
+      } catch {
+        // Treated the same as no result.
+      }
+      if (id !== lookupId) return;
+      applyDetails(details);
+      status.textContent = details
+        ? 'Details filled in. You can edit them before adding.'
+        : 'No details found. You can fill them in yourself.';
+    }, 600);
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = nameInput.value.trim();
+    if (!name) return;
+    forest.plants.push({
+      name,
+      scientificName: scientificInput.value.trim(),
+      family: familyInput.value.trim(),
+      description: descriptionInput.value.trim(),
+    });
+    save();
+    render();
+  });
+
+  return form;
 }
 
 document.getElementById('add-forest').addEventListener('submit', (event) => {
