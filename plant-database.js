@@ -91,8 +91,7 @@ function button(text, className, ariaLabel) {
 }
 
 // Builds a name with Edit and Delete buttons; Edit swaps the name for an input.
-// `extra`, if given, creates an element shown right after the name.
-function nameRow(container, name, kind, onRename, onDelete, extra) {
+function nameRow(container, name, kind, onRename, onDelete) {
   container.replaceChildren();
 
   const nameEl = document.createElement('span');
@@ -117,7 +116,7 @@ function nameRow(container, name, kind, onRename, onDelete, extra) {
     saveBtn.textContent = 'Save';
 
     const cancelBtn = button('Cancel', 'secondary', `Cancel editing ${kind} ${name}`);
-    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete, extra));
+    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete));
 
     form.append(input, saveBtn, cancelBtn);
     form.addEventListener('submit', (event) => {
@@ -133,56 +132,222 @@ function nameRow(container, name, kind, onRename, onDelete, extra) {
 
   deleteBtn.addEventListener('click', onDelete);
 
-  container.append(nameEl);
-  if (extra) container.append(extra());
-  container.append(editBtn, deleteBtn);
+  container.append(nameEl, editBtn, deleteBtn);
 }
 
-// "Hover to see image" hint; the image is looked up on first hover for plants saved without one.
-function imageHint(plant) {
-  const hint = document.createElement('span');
-  hint.className = 'image-hint';
-  hint.tabIndex = 0;
-  hint.textContent = 'Hover to see image';
+// Shows the plant's image; plants saved without one get a lookup the first time they're displayed.
+function plantImage(plant) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'plant-image';
 
-  const popup = document.createElement('span');
-  popup.className = 'image-popup';
-  hint.append(popup);
-
-  function showImage() {
-    popup.replaceChildren();
+  function show() {
+    wrapper.replaceChildren();
     if (plant.imageUrl) {
       const img = document.createElement('img');
       img.src = plant.imageUrl;
       img.alt = plant.name;
-      popup.append(img);
+      wrapper.append(img);
     } else {
-      popup.textContent = 'No image available';
+      wrapper.textContent = 'No image';
     }
   }
 
-  async function load() {
-    if (plant.imageUrl || plant.imageChecked) {
-      showImage();
-      return;
+  show();
+
+  if (!plant.imageUrl && !plant.imageChecked) {
+    lookupPlant(plant.name)
+      .then((details) => details && details.imageUrl)
+      .catch(() => '')
+      .then((imageUrl) => {
+        if (plant.imageUrl || plant.imageChecked) return;
+        plant.imageUrl = imageUrl || '';
+        plant.imageChecked = true;
+        save();
+        show();
+      });
+  }
+
+  return wrapper;
+}
+
+// Reads an image file and scales it down so it fits comfortably in local storage.
+async function fileToDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+function detailsForm(plant, idPrefix, onDone) {
+  const form = document.createElement('form');
+  form.className = 'plant-form';
+
+  const scientificInput = document.createElement('input');
+  scientificInput.type = 'text';
+  scientificInput.value = plant.scientificName;
+
+  const familyInput = document.createElement('input');
+  familyInput.type = 'text';
+  familyInput.value = plant.family;
+
+  const descriptionInput = document.createElement('textarea');
+  descriptionInput.rows = 3;
+  descriptionInput.value = plant.description;
+
+  let imageUrl = plant.imageUrl;
+  const preview = document.createElement('div');
+  preview.className = 'plant-image';
+  function showPreview() {
+    preview.replaceChildren();
+    if (imageUrl) {
+      const img = document.createElement('img');
+      img.src = imageUrl;
+      img.alt = plant.name;
+      preview.append(img);
+    } else {
+      preview.textContent = 'No image';
     }
-    popup.textContent = 'Loading image...';
-    let details = null;
+  }
+  showPreview();
+
+  const urlInput = document.createElement('input');
+  urlInput.type = 'text';
+  urlInput.placeholder = 'https://...';
+  urlInput.value = imageUrl.startsWith('data:') ? '' : imageUrl;
+  urlInput.addEventListener('input', () => {
+    imageUrl = urlInput.value.trim();
+    showPreview();
+  });
+
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/*';
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
     try {
-      details = await lookupPlant(plant.name);
+      imageUrl = await fileToDataUrl(file);
+      urlInput.value = '';
+      showPreview();
     } catch {
-      showImage();
-      return;
+      imageStatus.textContent = 'That file could not be read as an image.';
     }
-    plant.imageUrl = (details && details.imageUrl) || '';
+  });
+
+  const removeBtn = button('Remove image', 'secondary', `Remove image for ${plant.name}`);
+  removeBtn.addEventListener('click', () => {
+    imageUrl = '';
+    urlInput.value = '';
+    fileInput.value = '';
+    showPreview();
+  });
+
+  const imageStatus = document.createElement('p');
+  imageStatus.className = 'status';
+  imageStatus.setAttribute('role', 'status');
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'submit';
+  saveBtn.textContent = 'Save details';
+
+  const cancelBtn = button('Cancel', 'secondary', `Cancel editing details for ${plant.name}`);
+  cancelBtn.addEventListener('click', () => onDone(false));
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.append(saveBtn, cancelBtn);
+
+  form.append(
+    field(`${idPrefix}-scientific`, 'Scientific name', scientificInput),
+    field(`${idPrefix}-family`, 'Family', familyInput),
+    field(`${idPrefix}-description`, 'Description', descriptionInput),
+    preview,
+    field(`${idPrefix}-image-url`, 'Image URL', urlInput),
+    field(`${idPrefix}-image-file`, 'Or upload an image', fileInput),
+    removeBtn,
+    imageStatus,
+    actions
+  );
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    plant.scientificName = scientificInput.value.trim();
+    plant.family = familyInput.value.trim();
+    plant.description = descriptionInput.value.trim();
+    plant.imageUrl = imageUrl;
     plant.imageChecked = true;
     save();
-    showImage();
+    onDone(true);
+  });
+
+  return form;
+}
+
+function plantItem(forest, plant, plantIndex, forestIndex) {
+  const item = document.createElement('li');
+  item.className = 'plant';
+
+  const body = document.createElement('div');
+  body.className = 'plant-body';
+
+  const row = document.createElement('div');
+  row.className = 'row';
+  nameRow(
+    row,
+    plant.name,
+    'plant',
+    (newName) => {
+      plant.name = newName;
+      save();
+      render();
+    },
+    () => {
+      forest.plants.splice(plantIndex, 1);
+      save();
+      render();
+    }
+  );
+  body.append(row);
+
+  const info = document.createElement('div');
+  info.className = 'plant-info';
+  function showInfo() {
+    info.replaceChildren();
+
+    const details = [plant.scientificName, plant.family && `Family: ${plant.family}`].filter(Boolean);
+    if (details.length) {
+      const meta = document.createElement('p');
+      meta.className = 'details';
+      meta.textContent = details.join(' \u00b7 ');
+      info.append(meta);
+    }
+    if (plant.description) {
+      const description = document.createElement('p');
+      description.className = 'details';
+      description.textContent = plant.description;
+      info.append(description);
+    }
+
+    const editBtn = button('Edit details', 'secondary', `Edit details for ${plant.name}`);
+    editBtn.addEventListener('click', () => {
+      info.replaceChildren(
+        detailsForm(plant, `plant-details-${forestIndex}-${plantIndex}`, (saved) => {
+          if (saved) render();
+          else showInfo();
+        })
+      );
+    });
+    info.append(editBtn);
   }
 
-  hint.addEventListener('mouseenter', load);
-  hint.addEventListener('focus', load);
-  return hint;
+  showInfo();
+  body.append(info);
+
+  item.append(plantImage(plant), body);
+  return item;
 }
 
 function render() {
@@ -224,43 +389,7 @@ function render() {
       const list = document.createElement('ul');
       list.className = 'plants';
       forest.plants.forEach((plant, plantIndex) => {
-        const item = document.createElement('li');
-
-        const row = document.createElement('div');
-        row.className = 'row';
-        nameRow(
-          row,
-          plant.name,
-          'plant',
-          (newName) => {
-            plant.name = newName;
-            save();
-            render();
-          },
-          () => {
-            forest.plants.splice(plantIndex, 1);
-            save();
-            render();
-          },
-          () => imageHint(plant)
-        );
-        item.append(row);
-
-        const details = [plant.scientificName, plant.family && `Family: ${plant.family}`].filter(Boolean);
-        if (details.length) {
-          const meta = document.createElement('p');
-          meta.className = 'details';
-          meta.textContent = details.join(' \u00b7 ');
-          item.append(meta);
-        }
-        if (plant.description) {
-          const description = document.createElement('p');
-          description.className = 'details';
-          description.textContent = plant.description;
-          item.append(description);
-        }
-
-        list.append(item);
+        list.append(plantItem(forest, plant, plantIndex, index));
       });
       section.append(list);
     }

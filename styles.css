@@ -174,46 +174,64 @@ a:focus-visible {
   font: 1rem system-ui, sans-serif;
 }
 
-.plants li {
-  margin-bottom: 1rem;
+.plants {
+  padding: 0;
+  list-style: none;
 }
 
-.image-hint {
-  position: relative;
-  color: #4a6355;
-  font-size: 0.85rem;
-  font-style: italic;
-  cursor: help;
-  text-decoration: underline dotted;
+.plant {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
 }
 
-.image-popup {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 10;
-  min-width: 8rem;
-  margin-top: 0.4rem;
-  padding: 0.5rem;
+.plant-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.plant-image {
+  display: flex;
+  flex: 0 0 8rem;
+  align-items: center;
+  justify-content: center;
+  width: 8rem;
+  min-height: 6rem;
   border: 1px solid #c8dac1;
   border-radius: 0.5rem;
+  background: #f7faf4;
+  color: #4a6355;
+  font-size: 0.85rem;
+  overflow: hidden;
+}
+
+.plant-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.plant-info > button,
+.plant-form button.secondary {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #285d3b;
+  border-radius: 0.4rem;
   background: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  font-style: normal;
-  text-decoration: none;
+  color: #285d3b;
+  font: 0.9rem system-ui, sans-serif;
+  font-weight: 400;
+  cursor: pointer;
 }
 
-.image-hint:hover .image-popup,
-.image-hint:focus .image-popup {
-  display: block;
+.plant-info > button {
+  margin-top: 0.5rem;
 }
 
-.image-popup img {
-  display: block;
-  max-width: 16rem;
-  max-height: 16rem;
-  border-radius: 0.25rem;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .details {
