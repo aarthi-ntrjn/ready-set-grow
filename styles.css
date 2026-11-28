@@ -178,6 +178,44 @@ a:focus-visible {
   margin-bottom: 1rem;
 }
 
+.image-hint {
+  position: relative;
+  color: #4a6355;
+  font-size: 0.85rem;
+  font-style: italic;
+  cursor: help;
+  text-decoration: underline dotted;
+}
+
+.image-popup {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 8rem;
+  margin-top: 0.4rem;
+  padding: 0.5rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  font-style: normal;
+  text-decoration: none;
+}
+
+.image-hint:hover .image-popup,
+.image-hint:focus .image-popup {
+  display: block;
+}
+
+.image-popup img {
+  display: block;
+  max-width: 16rem;
+  max-height: 16rem;
+  border-radius: 0.25rem;
+}
+
 .details {
   margin: 0.25rem 0 0;
   color: #4a6355;

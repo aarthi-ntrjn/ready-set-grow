@@ -65,13 +65,19 @@ async function lookupPlant(name) {
         scientificName: match.canonicalName || match.scientificName,
         family: match.family,
         description: summary.extract,
+        imageUrl: (summary.thumbnail && summary.thumbnail.source) || '',
       };
     }
   }
 
   const match = await gbifPlant(name);
   return match
-    ? { scientificName: match.canonicalName || match.scientificName, family: match.family, description: '' }
+    ? {
+        scientificName: match.canonicalName || match.scientificName,
+        family: match.family,
+        description: '',
+        imageUrl: '',
+      }
     : null;
 }
 
@@ -85,7 +91,8 @@ function button(text, className, ariaLabel) {
 }
 
 // Builds a name with Edit and Delete buttons; Edit swaps the name for an input.
-function nameRow(container, name, kind, onRename, onDelete) {
+// `extra`, if given, creates an element shown right after the name.
+function nameRow(container, name, kind, onRename, onDelete, extra) {
   container.replaceChildren();
 
   const nameEl = document.createElement('span');
@@ -110,7 +117,7 @@ function nameRow(container, name, kind, onRename, onDelete) {
     saveBtn.textContent = 'Save';
 
     const cancelBtn = button('Cancel', 'secondary', `Cancel editing ${kind} ${name}`);
-    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete));
+    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete, extra));
 
     form.append(input, saveBtn, cancelBtn);
     form.addEventListener('submit', (event) => {
@@ -126,7 +133,56 @@ function nameRow(container, name, kind, onRename, onDelete) {
 
   deleteBtn.addEventListener('click', onDelete);
 
-  container.append(nameEl, editBtn, deleteBtn);
+  container.append(nameEl);
+  if (extra) container.append(extra());
+  container.append(editBtn, deleteBtn);
+}
+
+// "Hover to see image" hint; the image is looked up on first hover for plants saved without one.
+function imageHint(plant) {
+  const hint = document.createElement('span');
+  hint.className = 'image-hint';
+  hint.tabIndex = 0;
+  hint.textContent = 'Hover to see image';
+
+  const popup = document.createElement('span');
+  popup.className = 'image-popup';
+  hint.append(popup);
+
+  function showImage() {
+    popup.replaceChildren();
+    if (plant.imageUrl) {
+      const img = document.createElement('img');
+      img.src = plant.imageUrl;
+      img.alt = plant.name;
+      popup.append(img);
+    } else {
+      popup.textContent = 'No image available';
+    }
+  }
+
+  async function load() {
+    if (plant.imageUrl || plant.imageChecked) {
+      showImage();
+      return;
+    }
+    popup.textContent = 'Loading image...';
+    let details = null;
+    try {
+      details = await lookupPlant(plant.name);
+    } catch {
+      showImage();
+      return;
+    }
+    plant.imageUrl = (details && details.imageUrl) || '';
+    plant.imageChecked = true;
+    save();
+    showImage();
+  }
+
+  hint.addEventListener('mouseenter', load);
+  hint.addEventListener('focus', load);
+  return hint;
 }
 
 function render() {
@@ -185,7 +241,8 @@ function render() {
             forest.plants.splice(plantIndex, 1);
             save();
             render();
-          }
+          },
+          () => imageHint(plant)
         );
         item.append(row);
 
@@ -262,7 +319,9 @@ function plantForm(forest, index) {
   // Fields still holding the last auto-filled value (not edited by the user) get replaced by new lookups.
   const controls = { scientificName: scientificInput, family: familyInput, description: descriptionInput };
   const autoFilled = { scientificName: '', family: '', description: '' };
+  let imageUrl = '';
   function applyDetails(details) {
+    imageUrl = (details && details.imageUrl) || '';
     for (const [key, control] of Object.entries(controls)) {
       if (control.value === autoFilled[key]) {
         autoFilled[key] = details ? details[key] : '';
@@ -308,6 +367,8 @@ function plantForm(forest, index) {
       scientificName: scientificInput.value.trim(),
       family: familyInput.value.trim(),
       description: descriptionInput.value.trim(),
+      imageUrl,
+      imageChecked: Boolean(imageUrl),
     });
     save();
     render();
