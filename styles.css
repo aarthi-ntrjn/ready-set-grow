@@ -80,31 +80,8 @@ a:focus-visible {
   list-style: none;
 }
 
-.inline-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+.add-forest {
   margin-bottom: 2rem;
-}
-
-.inline-form input {
-  flex: 1 1 14rem;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #c8dac1;
-  border-radius: 0.5rem;
-  font: inherit;
-}
-
-.inline-form button {
-  padding: 0.6rem 1.25rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: #285d3b;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .forest {
@@ -117,10 +94,6 @@ a:focus-visible {
 
 .forest h2 {
   margin-top: 0;
-}
-
-.forest .inline-form {
-  margin-bottom: 0;
 }
 
 .plants {
@@ -213,6 +186,7 @@ a:focus-visible {
 }
 
 .plant-info > button,
+.forest-info > button,
 .plant-form button.secondary {
   padding: 0.25rem 0.75rem;
   border: 1px solid #285d3b;
@@ -224,8 +198,13 @@ a:focus-visible {
   cursor: pointer;
 }
 
-.plant-info > button {
+.plant-info > button,
+.forest-info > button {
   margin-top: 0.5rem;
+}
+
+.forest-info {
+  margin-bottom: 1.5rem;
 }
 
 .actions {

@@ -15,9 +15,19 @@
     <a class="back" href="index.html">&larr; Home</a>
     <h1>Plant database</h1>
 
-    <form id="add-forest" class="inline-form">
-      <label for="forest-name">New forest</label>
-      <input id="forest-name" name="forest" type="text" required>
+    <form id="add-forest" class="plant-form add-forest">
+      <div class="field">
+        <label for="forest-name">New forest</label>
+        <input id="forest-name" name="forest" type="text" required>
+      </div>
+      <div class="field">
+        <label for="forest-location">Location</label>
+        <input id="forest-location" name="location" type="text">
+      </div>
+      <div class="field">
+        <label for="forest-description">Description</label>
+        <textarea id="forest-description" name="description" rows="3"></textarea>
+      </div>
       <button type="submit">Add forest</button>
     </form>
 

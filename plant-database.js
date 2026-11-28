@@ -1,7 +1,9 @@
 const STORAGE_KEY = 'ready-set-grow-forests';
 
-// Plants were originally stored as plain name strings.
+// Plants were originally stored as plain name strings; forests gained location and description later.
 const forests = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map((forest) => ({
+  location: '',
+  description: '',
   ...forest,
   plants: forest.plants.map((plant) =>
     typeof plant === 'string' ? { name: plant, scientificName: '', family: '', description: '' } : plant
@@ -350,6 +352,72 @@ function plantItem(forest, plant, plantIndex, forestIndex) {
   return item;
 }
 
+function forestInfo(forest, forestIndex) {
+  const info = document.createElement('div');
+  info.className = 'forest-info';
+
+  function showInfo() {
+    info.replaceChildren();
+
+    if (forest.location) {
+      const location = document.createElement('p');
+      location.className = 'details';
+      location.textContent = `Location: ${forest.location}`;
+      info.append(location);
+    }
+    if (forest.description) {
+      const description = document.createElement('p');
+      description.className = 'details';
+      description.textContent = forest.description;
+      info.append(description);
+    }
+
+    const editBtn = button('Edit details', 'secondary', `Edit details for forest ${forest.name}`);
+    editBtn.addEventListener('click', () => {
+      const form = document.createElement('form');
+      form.className = 'plant-form';
+
+      const locationInput = document.createElement('input');
+      locationInput.type = 'text';
+      locationInput.value = forest.location;
+
+      const descriptionInput = document.createElement('textarea');
+      descriptionInput.rows = 3;
+      descriptionInput.value = forest.description;
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'submit';
+      saveBtn.textContent = 'Save details';
+
+      const cancelBtn = button('Cancel', 'secondary', `Cancel editing details for forest ${forest.name}`);
+      cancelBtn.addEventListener('click', showInfo);
+
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      actions.append(saveBtn, cancelBtn);
+
+      form.append(
+        field(`forest-details-${forestIndex}-location`, 'Location', locationInput),
+        field(`forest-details-${forestIndex}-description`, 'Description', descriptionInput),
+        actions
+      );
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        forest.location = locationInput.value.trim();
+        forest.description = descriptionInput.value.trim();
+        save();
+        render();
+      });
+
+      info.replaceChildren(form);
+    });
+    info.append(editBtn);
+  }
+
+  showInfo();
+  return info;
+}
+
 function render() {
   forestsEl.replaceChildren();
   emptyMessageEl.hidden = forests.length > 0;
@@ -379,7 +447,7 @@ function render() {
         render();
       }
     );
-    section.append(heading);
+    section.append(heading, forestInfo(forest, index));
 
     if (forest.plants.length === 0) {
       const empty = document.createElement('p');
@@ -508,11 +576,16 @@ function plantForm(forest, index) {
 
 document.getElementById('add-forest').addEventListener('submit', (event) => {
   event.preventDefault();
-  const input = document.getElementById('forest-name');
-  const name = input.value.trim();
+  const form = event.currentTarget;
+  const name = form.elements.forest.value.trim();
   if (!name) return;
-  forests.push({ name, plants: [] });
-  input.value = '';
+  forests.push({
+    name,
+    location: form.elements.location.value.trim(),
+    description: form.elements.description.value.trim(),
+    plants: [],
+  });
+  form.reset();
   save();
   render();
 });
