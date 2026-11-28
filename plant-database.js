@@ -1,20 +1,96 @@
-const STORAGE_KEY = 'ready-set-grow-forests';
+const LEGACY_KEY = 'ready-set-grow-forests';
+const DATA_KEY = 'ready-set-grow-data';
+const SEEDED_KEY = 'ready-set-grow-seeded';
 
-// Plants were originally stored as plain name strings; forests gained location and description later.
-const forests = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]').map((forest) => ({
-  location: '',
-  description: '',
-  ...forest,
-  plants: forest.plants.map((plant) =>
-    typeof plant === 'string' ? { name: plant, scientificName: '', family: '', description: '' } : plant
-  ),
-}));
+// Plants are shared: each plant exists once in `plants`, and forests link to it by id.
+const data = { forests: [], plants: [] };
+
+function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+const plantById = (id) => data.plants.find((plant) => plant.id === id);
+
+// Finds an existing plant by scientific name, or by common name when either side has no scientific name.
+function findMatch(name, scientificName) {
+  const common = name.trim().toLowerCase();
+  const scientific = (scientificName || '').trim().toLowerCase();
+  return (
+    (scientific && data.plants.find((plant) => plant.scientificName.toLowerCase() === scientific)) ||
+    data.plants.find(
+      (plant) => plant.name.toLowerCase() === common && (!scientific || !plant.scientificName)
+    ) ||
+    null
+  );
+}
+
+// Adds forests in the older format (plants nested inside each forest), sharing plants that already exist.
+function importLegacyForests(legacyForests) {
+  for (const legacy of legacyForests) {
+    if (data.forests.some((forest) => forest.name === legacy.name)) continue;
+
+    const plantIds = [];
+    for (const raw of legacy.plants) {
+      const plant = typeof raw === 'string' ? { name: raw } : raw;
+      let match = findMatch(plant.name, plant.scientificName);
+      if (!match) {
+        match = {
+          id: newId(),
+          name: plant.name,
+          scientificName: plant.scientificName || '',
+          family: plant.family || '',
+          description: plant.description || '',
+          imageUrl: plant.imageUrl || '',
+          imageChecked: Boolean(plant.imageChecked),
+        };
+        data.plants.push(match);
+      }
+      if (!plantIds.includes(match.id)) plantIds.push(match.id);
+    }
+
+    data.forests.push({
+      id: newId(),
+      name: legacy.name,
+      location: legacy.location || '',
+      description: legacy.description || '',
+      plantIds,
+    });
+  }
+}
+
+const storedData = localStorage.getItem(DATA_KEY);
+if (storedData) {
+  Object.assign(data, JSON.parse(storedData));
+} else {
+  importLegacyForests(JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]'));
+  save();
+}
 
 const forestsEl = document.getElementById('forests');
 const emptyMessageEl = document.getElementById('empty-message');
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(forests));
+  localStorage.setItem(DATA_KEY, JSON.stringify(data));
+}
+
+// Each sample forest is offered once; forests you delete afterwards stay deleted.
+let offeredSeeds = [];
+try {
+  offeredSeeds = JSON.parse(localStorage.getItem(SEEDED_KEY)) || [];
+} catch {
+  // An unreadable or older flag just means the samples are offered again.
+}
+if (!Array.isArray(offeredSeeds)) offeredSeeds = [];
+const newSeeds = SEED_FORESTS.filter((seed) => !offeredSeeds.includes(seed.name));
+if (newSeeds.length) {
+  importLegacyForests(newSeeds);
+  localStorage.setItem(SEEDED_KEY, JSON.stringify([...offeredSeeds, ...newSeeds.map((seed) => seed.name)]));
+  save();
+}
+
+// A plant that no forest uses any more is removed from the database.
+function removeUnusedPlants() {
+  data.plants = data.plants.filter((plant) => data.forests.some((forest) => forest.plantIds.includes(plant.id)));
 }
 
 async function fetchJson(url) {
@@ -93,7 +169,7 @@ function button(text, className, ariaLabel) {
 }
 
 // Builds a name with Edit and Delete buttons; Edit swaps the name for an input.
-function nameRow(container, name, kind, onRename, onDelete) {
+function nameRow(container, name, kind, onRename, onDelete, deleteText = 'Delete') {
   container.replaceChildren();
 
   const nameEl = document.createElement('span');
@@ -101,7 +177,7 @@ function nameRow(container, name, kind, onRename, onDelete) {
   nameEl.textContent = name;
 
   const editBtn = button('Edit', 'secondary', `Edit ${kind} ${name}`);
-  const deleteBtn = button('Delete', 'danger', `Delete ${kind} ${name}`);
+  const deleteBtn = button(deleteText, 'danger', `${deleteText} ${kind} ${name}`);
 
   editBtn.addEventListener('click', () => {
     const form = document.createElement('form');
@@ -118,7 +194,7 @@ function nameRow(container, name, kind, onRename, onDelete) {
     saveBtn.textContent = 'Save';
 
     const cancelBtn = button('Cancel', 'secondary', `Cancel editing ${kind} ${name}`);
-    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete));
+    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete, deleteText));
 
     form.append(input, saveBtn, cancelBtn);
     form.addEventListener('submit', (event) => {
@@ -186,6 +262,10 @@ async function fileToDataUrl(file) {
 function detailsForm(plant, idPrefix, onDone) {
   const form = document.createElement('form');
   form.className = 'plant-form';
+
+  const shareNote = document.createElement('p');
+  shareNote.className = 'status';
+  shareNote.textContent = 'Changes apply in every forest that includes this plant.';
 
   const scientificInput = document.createElement('input');
   scientificInput.type = 'text';
@@ -263,6 +343,7 @@ function detailsForm(plant, idPrefix, onDone) {
   actions.append(saveBtn, cancelBtn);
 
   form.append(
+    shareNote,
     field(`${idPrefix}-scientific`, 'Scientific name', scientificInput),
     field(`${idPrefix}-family`, 'Family', familyInput),
     field(`${idPrefix}-description`, 'Description', descriptionInput),
@@ -288,7 +369,7 @@ function detailsForm(plant, idPrefix, onDone) {
   return form;
 }
 
-function plantItem(forest, plant, plantIndex, forestIndex) {
+function plantItem(forest, plant, forestIndex, plantIndex) {
   const item = document.createElement('li');
   item.className = 'plant';
 
@@ -307,10 +388,12 @@ function plantItem(forest, plant, plantIndex, forestIndex) {
       render();
     },
     () => {
-      forest.plants.splice(plantIndex, 1);
+      forest.plantIds = forest.plantIds.filter((id) => id !== plant.id);
+      removeUnusedPlants();
       save();
       render();
-    }
+    },
+    'Remove'
   );
   body.append(row);
 
@@ -331,6 +414,14 @@ function plantItem(forest, plant, plantIndex, forestIndex) {
       description.className = 'details';
       description.textContent = plant.description;
       info.append(description);
+    }
+
+    const otherForests = data.forests.filter((other) => other !== forest && other.plantIds.includes(plant.id));
+    if (otherForests.length) {
+      const also = document.createElement('p');
+      also.className = 'details';
+      also.textContent = `Also in: ${otherForests.map((other) => other.name).join(', ')}`;
+      info.append(also);
     }
 
     const editBtn = button('Edit details', 'secondary', `Edit details for ${plant.name}`);
@@ -420,9 +511,9 @@ function forestInfo(forest, forestIndex) {
 
 function render() {
   forestsEl.replaceChildren();
-  emptyMessageEl.hidden = forests.length > 0;
+  emptyMessageEl.hidden = data.forests.length > 0;
 
-  forests.forEach((forest, index) => {
+  data.forests.forEach((forest, index) => {
     const section = document.createElement('section');
     section.className = 'forest';
 
@@ -438,26 +529,28 @@ function render() {
         render();
       },
       () => {
-        const message = forest.plants.length
-          ? `Delete ${forest.name} and its ${forest.plants.length} plant(s)?`
+        const message = forest.plantIds.length
+          ? `Delete ${forest.name}? Plants that are only in this forest will be deleted too.`
           : `Delete ${forest.name}?`;
         if (!confirm(message)) return;
-        forests.splice(index, 1);
+        data.forests.splice(index, 1);
+        removeUnusedPlants();
         save();
         render();
       }
     );
     section.append(heading, forestInfo(forest, index));
 
-    if (forest.plants.length === 0) {
+    const plants = forest.plantIds.map(plantById).filter(Boolean);
+    if (plants.length === 0) {
       const empty = document.createElement('p');
       empty.textContent = 'No plants yet.';
       section.append(empty);
     } else {
       const list = document.createElement('ul');
       list.className = 'plants';
-      forest.plants.forEach((plant, plantIndex) => {
-        list.append(plantItem(forest, plant, plantIndex, index));
+      plants.forEach((plant, plantIndex) => {
+        list.append(plantItem(forest, plant, index, plantIndex));
       });
       section.append(list);
     }
@@ -487,6 +580,16 @@ function plantForm(forest, index) {
   nameInput.type = 'text';
   nameInput.required = true;
 
+  // Suggests plants already in the database so they can be reused.
+  const suggestions = document.createElement('datalist');
+  suggestions.id = `plant-suggestions-${index}`;
+  for (const plant of data.plants) {
+    const option = document.createElement('option');
+    option.value = plant.name;
+    suggestions.append(option);
+  }
+  nameInput.setAttribute('list', suggestions.id);
+
   const scientificInput = document.createElement('input');
   scientificInput.type = 'text';
 
@@ -506,6 +609,7 @@ function plantForm(forest, index) {
 
   form.append(
     field(`plant-name-${index}`, `Add a plant to ${forest.name}`, nameInput),
+    suggestions,
     status,
     field(`plant-scientific-${index}`, 'Scientific name', scientificInput),
     field(`plant-family-${index}`, 'Family', familyInput),
@@ -528,6 +632,8 @@ function plantForm(forest, index) {
   }
 
   // Details are auto-filled after typing pauses; later lookups replace earlier ones.
+  // A plant already in the database is reused, so it appears in several forests as one shared plant.
+  const sharedMessage = 'Already in the database. Adding it here shares the same plant with the other forests.';
   let timer;
   let lookupId = 0;
   nameInput.addEventListener('input', () => {
@@ -539,6 +645,12 @@ function plantForm(forest, index) {
       status.textContent = '';
       return;
     }
+    const existing = findMatch(name, '');
+    if (existing) {
+      applyDetails(existing);
+      status.textContent = sharedMessage;
+      return;
+    }
     status.textContent = 'Looking up details...';
     timer = setTimeout(async () => {
       let details = null;
@@ -548,10 +660,11 @@ function plantForm(forest, index) {
         // Treated the same as no result.
       }
       if (id !== lookupId) return;
-      applyDetails(details);
-      status.textContent = details
-        ? 'Details filled in. You can edit them before adding.'
-        : 'No details found. You can fill them in yourself.';
+      const shared = details && findMatch(name, details.scientificName);
+      applyDetails(shared || details);
+      if (shared) status.textContent = sharedMessage;
+      else if (details) status.textContent = 'Details filled in. You can edit them before adding.';
+      else status.textContent = 'No details found. You can fill them in yourself.';
     }, 600);
   });
 
@@ -559,14 +672,27 @@ function plantForm(forest, index) {
     event.preventDefault();
     const name = nameInput.value.trim();
     if (!name) return;
-    forest.plants.push({
-      name,
-      scientificName: scientificInput.value.trim(),
-      family: familyInput.value.trim(),
-      description: descriptionInput.value.trim(),
-      imageUrl,
-      imageChecked: Boolean(imageUrl),
-    });
+
+    const existing = findMatch(name, scientificInput.value);
+    if (existing) {
+      if (forest.plantIds.includes(existing.id)) {
+        status.textContent = `${existing.name} is already in ${forest.name}.`;
+        return;
+      }
+      forest.plantIds.push(existing.id);
+    } else {
+      const plant = {
+        id: newId(),
+        name,
+        scientificName: scientificInput.value.trim(),
+        family: familyInput.value.trim(),
+        description: descriptionInput.value.trim(),
+        imageUrl,
+        imageChecked: Boolean(imageUrl),
+      };
+      data.plants.push(plant);
+      forest.plantIds.push(plant.id);
+    }
     save();
     render();
   });
@@ -579,11 +705,12 @@ document.getElementById('add-forest').addEventListener('submit', (event) => {
   const form = event.currentTarget;
   const name = form.elements.forest.value.trim();
   if (!name) return;
-  forests.push({
+  data.forests.push({
+    id: newId(),
     name,
     location: form.elements.location.value.trim(),
     description: form.elements.description.value.trim(),
-    plants: [],
+    plantIds: [],
   });
   form.reset();
   save();
