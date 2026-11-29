@@ -1,6 +1,5 @@
 "use strict";
 
-const modelUrl = "https://teachablemachine.withgoogle.com/models/e1EHlzRrw/";
 const modelStatus = document.querySelector("#model-status");
 const predictionStatus = document.querySelector("#prediction-status");
 const imageInput = document.querySelector("#plant-images");
@@ -91,7 +90,7 @@ function addPrediction(predictionList, prediction, index) {
 
 async function loadModel() {
   try {
-    model = await tmImage.load(`${modelUrl}model.json`, `${modelUrl}metadata.json`);
+    model = await tmImage.load(`${MODEL_CONFIG.url}model.json`, `${MODEL_CONFIG.url}metadata.json`);
     setStatus(modelStatus, `Model ready: ${model.getTotalClasses()} plant classes.`);
     updateButton();
   } catch (error) {
