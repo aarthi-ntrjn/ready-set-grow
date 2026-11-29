@@ -28,7 +28,7 @@ body {
 /* Home page tiles: bigger, three per row. */
 .home main {
   max-width: 84rem;
-  padding-bottom: calc(320px + 2rem);
+  padding: 2.5rem 2rem 1rem;
 }
 
 .home .options {
@@ -44,8 +44,8 @@ body {
 
 .home .options a {
   align-items: center;
-  min-height: 10rem;
-  padding: 2.5rem;
+  min-height: 9rem;
+  padding: 2rem 2.5rem;
   font-size: 1.6rem;
 }
 
