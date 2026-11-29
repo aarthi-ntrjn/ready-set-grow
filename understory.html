@@ -6,6 +6,11 @@
   <title>Identify the missing understory | Ready, Set, Grow!</title>
   <link rel="stylesheet" href="styles.css">
   <script src="back-to-top.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js" integrity="sha384-LBtUZzDp17Y7UgB/KFromf1LnY7o5ls8Oxm4vEAoTM0U+JzaadctX2/buQiNHyQU" crossorigin="" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js" integrity="sha384-4Q4fzaRr/bPyBiOertaWuZ8Zn987vAWqtNLbL6h+tf/Y+flpirtyqFTd7q9ELxjS" crossorigin="" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="model-config.js" defer></script>
+  <script src="understory.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -14,7 +19,35 @@
   <main>
     <a class="back" href="index.html">&larr; Home</a>
     <h1>Identify the missing understory</h1>
-    <p>Identification coming soon!</p>
+    <p>Pick a forest and upload one or more recent photos of the forest floor. The plant model looks for the understory plants and shows which ones are present and which ones look missing. It works best with close-up photos, one plant in focus each, so upload several photos to cover the area.</p>
+    <p id="model-notice" class="notice" role="status" hidden></p>
+
+    <section class="step">
+      <h2>1. Choose a forest</h2>
+      <div class="field">
+        <label for="forest-select">Forest</label>
+        <select id="forest-select" disabled>
+          <option value="">Loading forests...</option>
+        </select>
+      </div>
+      <p id="forest-info" class="details" role="status"></p>
+    </section>
+
+    <section class="step">
+      <h2>2. Upload photos of the forest ground</h2>
+      <div class="field">
+        <label for="photos">Photos (one or more)</label>
+        <input id="photos" type="file" accept="image/*" multiple>
+      </div>
+      <ul id="thumbs" class="thumbs"></ul>
+    </section>
+
+    <section class="step">
+      <h2>3. Find the missing understory</h2>
+      <button id="analyze" type="button" class="primary-button" disabled>Find the missing understory</button>
+      <p id="analyze-status" class="status" role="status"></p>
+      <div id="results"></div>
+    </section>
   </main>
 </body>
 </html>
