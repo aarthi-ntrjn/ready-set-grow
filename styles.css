@@ -22,12 +22,13 @@ body {
 /* Home page: a row of pine trees along the bottom. */
 .home {
   min-height: 100vh;
-  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 900px 240px;
+  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 1200px 320px;
 }
 
 /* Home page tiles: bigger, three per row. */
 .home main {
-  max-width: 72rem;
+  max-width: 84rem;
+  padding-bottom: calc(320px + 2rem);
 }
 
 .home .options {
@@ -43,9 +44,9 @@ body {
 
 .home .options a {
   align-items: center;
-  min-height: 8rem;
-  padding: 2rem;
-  font-size: 1.4rem;
+  min-height: 10rem;
+  padding: 2.5rem;
+  font-size: 1.6rem;
 }
 
 .site-header {
