@@ -74,10 +74,26 @@ a:focus-visible {
 }
 
 .team {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
   padding: 0;
   list-style: none;
+}
+
+/* Three squares per row; the last two are centered below, staggered between the top ones. */
+.team li {
+  flex: 0 0 calc((100% - 2rem) / 3);
+  aspect-ratio: 1;
+  overflow: auto;
+}
+
+@media (max-width: 40rem) {
+  .team li {
+    flex-basis: 100%;
+    aspect-ratio: auto;
+  }
 }
 
 .add-forest {
