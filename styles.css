@@ -25,6 +25,29 @@ body {
   background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 900px 240px;
 }
 
+/* Home page tiles: bigger, three per row. */
+.home main {
+  max-width: 72rem;
+}
+
+.home .options {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+  .home .options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.home .options a {
+  align-items: center;
+  min-height: 8rem;
+  padding: 2rem;
+  font-size: 1.4rem;
+}
+
 .site-header {
   padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2));
   border-bottom: 4px solid var(--gold);
