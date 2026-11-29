@@ -153,6 +153,28 @@ a:focus-visible {
   margin-bottom: 1.5rem;
 }
 
+.map-section {
+  margin-bottom: 1.5rem;
+}
+
+#map {
+  height: 24rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.75rem;
+  background: #e6f0df;
+}
+
+.map-popup button {
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #285d3b;
+  border-radius: 0.4rem;
+  background: #285d3b;
+  color: #fff;
+  font: 0.9rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
 .search-box input {
   padding: 0.6rem 0.75rem;
   border: 1px solid #c8dac1;

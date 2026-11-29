@@ -283,7 +283,7 @@ function removeUnusedPlants() {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!response.ok) return null;
   return response.json();
 }
@@ -704,11 +704,132 @@ function forestInfo(forest, forestIndex) {
   return info;
 }
 
+// ---- World map ----
+
+const COORDS_KEY = 'ready-set-grow-coords';
+const mapStatusEl = document.getElementById('map-status');
+let coordsCache = {};
+try {
+  coordsCache = JSON.parse(localStorage.getItem(COORDS_KEY)) || {};
+} catch {
+  // An unreadable cache is simply rebuilt.
+}
+
+// Forests store only a text location, so coordinates are looked up by name: Wikipedia first, then OpenStreetMap.
+async function findCoordinates(forest) {
+  const summary = await wikipediaSummary(forest.name.replace(/ /g, '_')).catch(() => null);
+  if (summary && summary.coordinates) return { lat: summary.coordinates.lat, lng: summary.coordinates.lon };
+
+  for (const query of [`${forest.name}, ${forest.location}`, forest.name]) {
+    const results = await fetchJson(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`
+    ).catch(() => null);
+    if (results && results[0]) return { lat: Number(results[0].lat), lng: Number(results[0].lon) };
+  }
+  return null;
+}
+
+let map = null;
+let markerLayer = null;
+let mapSignature = '';
+let mapFitted = false;
+let lookupRunning = false;
+
+function openForestFromMap(forestId) {
+  searchInput.value = '';
+  openForests.add(forestId);
+  render();
+  const section = [...forestsEl.children].find((el) => el.dataset.id === forestId);
+  if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Looks up forests that have no coordinates yet, one at a time to respect the geocoder's rate limit.
+// It re-checks the list each time round, so forests added while it runs are picked up too.
+async function fillMissingCoordinates() {
+  if (lookupRunning) return;
+  lookupRunning = true;
+  const failed = new Set();
+  try {
+    for (;;) {
+      const forest = data.forests.find((item) => !(item.name in coordsCache) && !failed.has(item.name));
+      if (!forest) break;
+      let coords = null;
+      try {
+        coords = await findCoordinates(forest);
+      } catch {
+        failed.add(forest.name);
+        continue;
+      }
+      coordsCache[forest.name] = coords;
+      localStorage.setItem(COORDS_KEY, JSON.stringify(coordsCache));
+      updateMap();
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    }
+  } finally {
+    lookupRunning = false;
+    mapStatusEl.textContent = '';
+  }
+}
+
+function updateMap() {
+  const mapEl = document.getElementById('map');
+  if (typeof L === 'undefined' || !L.markerClusterGroup) {
+    mapEl.hidden = true;
+    mapStatusEl.textContent = 'The map could not be loaded. Check your connection and reload the page.';
+    mapStatusEl.classList.add('error');
+    return;
+  }
+  if (!map) {
+    map = L.map(mapEl, { worldCopyJump: true, minZoom: 1 }).setView([20, 0], 1);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+    markerLayer = L.markerClusterGroup({ maxClusterRadius: 40 }).addTo(map);
+  }
+
+  const pins = data.forests
+    .map((forest) => ({ forest, coords: coordsCache[forest.name] }))
+    .filter((pin) => pin.coords);
+  const missing = data.forests.filter((forest) => !(forest.name in coordsCache)).length;
+  mapStatusEl.classList.remove('error');
+  mapStatusEl.textContent = missing && lookupRunning ? `Placing ${missing} more forests on the map...` : '';
+
+  const signature = JSON.stringify(pins.map((pin) => [pin.forest.id, pin.forest.name, pin.coords]));
+  if (signature !== mapSignature) {
+    mapSignature = signature;
+    markerLayer.clearLayers();
+    for (const { forest, coords } of pins) {
+      const popup = document.createElement('div');
+      popup.className = 'map-popup';
+      const title = document.createElement('strong');
+      title.textContent = forest.name;
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.textContent = 'Show plants';
+      open.addEventListener('click', () => openForestFromMap(forest.id));
+      popup.append(title, document.createElement('br'), open);
+      L.marker([coords.lat, coords.lng], { title: forest.name, alt: forest.name })
+        .bindPopup(popup)
+        .addTo(markerLayer);
+    }
+  }
+
+  // Zoom to fit the pins once, after every forest has been looked up, so pins spread out as much as possible.
+  const lookupsDone = data.forests.every((forest) => forest.name in coordsCache);
+  if (lookupsDone && pins.length && !mapFitted) {
+    mapFitted = true;
+    map.fitBounds(L.latLngBounds(pins.map((pin) => [pin.coords.lat, pin.coords.lng])), { padding: [40, 40], maxZoom: 5 });
+  }
+  if (!lookupRunning && !lookupsDone) fillMissingCoordinates();
+}
+
 // Forests the user has expanded; they start collapsed and stay open across re-renders.
 const openForests = new Set();
 
 function render() {
   forestsEl.replaceChildren();
+  updateMap();
 
   const query = searchInput.value.trim().toLowerCase();
   let shown = 0;
@@ -728,6 +849,7 @@ function render() {
     const plants = nameMatches ? allPlants : matchingPlants;
     const section = document.createElement('details');
     section.className = 'forest';
+    section.dataset.id = forest.id;
     section.open = openForests.has(forest.id) || !nameMatches;
 
     const summary = document.createElement('summary');
