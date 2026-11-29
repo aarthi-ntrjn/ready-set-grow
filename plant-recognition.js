@@ -203,8 +203,19 @@ form.addEventListener("submit", async (event) => {
         if ((predictions[0]?.probability ?? 0) < 0.6) {
           const note = document.createElement("p");
           note.className = "recognition-status";
-          note.textContent = "Low confidence. Try a clearer photo and compare with a plant reference.";
-          card.append(note);
+          note.textContent = "Low confidence. The model cannot tell whether this plant is outside its training classes. Compare with a plant reference.";
+
+          const searchInstructions = document.createElement("p");
+          searchInstructions.textContent = "To search by image, open Google Images, select Search by image, and upload this photo there. Your photo is not sent automatically.";
+
+          const searchLink = document.createElement("a");
+          searchLink.href = "https://www.google.com/imghp?hl=en";
+          searchLink.target = "_blank";
+          searchLink.rel = "noopener noreferrer";
+          searchLink.textContent = "Open Google Images (opens in a new tab)";
+          searchInstructions.append(" ", searchLink);
+
+          card.append(note, searchInstructions);
         }
       } catch (error) {
         failedPredictions += 1;

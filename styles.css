@@ -1,6 +1,15 @@
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("fonts/nunito-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
-  font-family: system-ui, sans-serif;
+  --font: "Nunito", system-ui, sans-serif;
+  font-family: var(--font);
   color: #1f3d2b;
   background: #fbf8ec;
   --green: #1f6b3a;
@@ -19,46 +28,96 @@ body {
   margin: 0;
 }
 
-/* Home page: a row of pine trees along the bottom. */
-.home {
-  min-height: 100vh;
-  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 1200px 320px;
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
-/* Home page tiles: bigger, three per row. */
+/* Home page: a row of pine trees along the bottom. */
+.home {
+  --tree-height: max(360px, calc((100vh - 32rem) / 1.6));
+  min-height: 100vh;
+  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / calc(var(--tree-height) * 3.75) var(--tree-height);
+}
+
+/* Home page tiles: a 2x2 grid of tools, a divider, then two stacked tiles. */
 .home main {
   max-width: 84rem;
   padding: 2.5rem 2rem 1rem;
 }
 
+.home .site-header {
+  padding-inline: max(2rem, calc((100% - 84rem) / 2 + 2rem));
+}
+
 .home .options {
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
   gap: 1.5rem;
 }
 
-@media (max-width: 40rem) {
+.home .tile-grid {
+  display: grid;
+  flex: 2;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.home .tile-stack {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.home .tile-divider {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+@media (max-width: 50rem) {
   .home .options {
+    flex-direction: column;
+  }
+
+  .home .tile-grid {
     grid-template-columns: 1fr;
+  }
+
+  .home .tile-divider {
+    width: auto;
+    height: 3px;
   }
 }
 
 .home .options a {
   align-items: center;
-  min-height: 9rem;
-  padding: 2rem 2.5rem;
-  font-size: 1.6rem;
+  min-height: 7.5rem;
+  padding: 1.5rem 2rem;
+  font-size: 1.4rem;
 }
 
 .site-header {
-  padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2));
+  padding: 0.75rem max(1.5rem, calc((100% - 60rem) / 2 + 1.5rem));
   border-bottom: 4px solid var(--gold);
   background: var(--green-dark);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
   color: var(--gold);
-  font-weight: 700;
+  font-size: 1.9rem;
+  font-weight: 800;
   text-decoration: none;
+}
+
+.brand-logo {
+  height: 4.5rem;
+  width: auto;
 }
 
 main {
@@ -239,7 +298,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #285d3b;
   color: #fff;
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   cursor: pointer;
 }
 
@@ -273,7 +332,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: var(--green);
   color: #fff;
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   cursor: pointer;
 }
 
@@ -300,7 +359,7 @@ a:focus-visible {
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--gold-border);
   border-radius: 0.4rem;
-  font: 1rem system-ui, sans-serif;
+  font: 1rem var(--font);
 }
 
 .plants {
@@ -349,7 +408,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: var(--gold-dark);
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   font-weight: 400;
   cursor: pointer;
 }
@@ -525,7 +584,7 @@ a:focus-visible {
   border-radius: 50%;
   background: #fff;
   color: #1f3d2b;
-  font: 1.5rem/1 system-ui, sans-serif;
+  font: 1.5rem/1 var(--font);
   cursor: pointer;
 }
 
@@ -610,7 +669,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: var(--green-dark);
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   font-weight: 600;
   cursor: pointer;
 }
@@ -824,7 +883,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: #a32d2d;
-  font: 0.85rem system-ui, sans-serif;
+  font: 0.85rem var(--font);
   cursor: pointer;
 }
 
