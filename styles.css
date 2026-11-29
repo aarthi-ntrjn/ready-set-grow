@@ -185,6 +185,7 @@ a:focus-visible {
 }
 
 .search-box input {
+  width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--gold-border);
   border-radius: 0.5rem;
@@ -354,6 +355,180 @@ a:focus-visible {
 
 .status.error {
   color: #a32d2d;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--gold-border);
+}
+
+.tabs a {
+  margin-bottom: -2px;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: var(--green-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  background: var(--gold-light);
+}
+
+.tabs a[aria-current="page"] {
+  border-color: var(--gold-border);
+  border-bottom-color: #fbf8ec;
+  background: #fbf8ec;
+  color: var(--gold-dark);
+}
+
+.letter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.letter-tabs button {
+  min-width: 2rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--gold-border);
+  border-radius: 0.4rem;
+  background: #fff;
+  color: var(--green-dark);
+  font: 0.9rem system-ui, sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.letter-tabs button:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #b9b39a;
+  cursor: default;
+}
+
+.letter-tabs button[aria-current="true"] {
+  border-color: var(--gold-dark);
+  background: var(--gold);
+  color: var(--green-dark);
+}
+
+.rolodex {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 1rem 0;
+  perspective: 900px;
+}
+
+.rolodex:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 6px;
+}
+
+.rolodex-card {
+  width: 100%;
+  border: 1px solid var(--gold-border);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: var(--green-dark);
+}
+
+.rolodex-card.side {
+  padding: 0.6rem 1.25rem;
+  font: 600 1rem system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rolodex-card.side[data-offset="-2"] {
+  transform: rotateX(40deg) scale(0.88);
+  opacity: 0.45;
+}
+
+.rolodex-card.side[data-offset="-1"] {
+  transform: rotateX(25deg) scale(0.94);
+  opacity: 0.75;
+}
+
+.rolodex-card.side[data-offset="1"] {
+  transform: rotateX(-25deg) scale(0.94);
+  opacity: 0.75;
+}
+
+.rolodex-card.side[data-offset="2"] {
+  transform: rotateX(-40deg) scale(0.88);
+  opacity: 0.45;
+}
+
+.rolodex-card.side:hover {
+  border-color: var(--gold);
+  background: var(--gold-light);
+}
+
+.rolodex-card.current {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1.5rem;
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 14px rgba(138, 109, 11, 0.2);
+}
+
+.rolodex-card.current h2 {
+  margin: 0 0 0.5rem;
+  color: var(--green-dark);
+}
+
+.rolodex-card.flip {
+  animation: rolodex-flip 0.25s ease-out;
+  transform-origin: top center;
+}
+
+@keyframes rolodex-flip {
+  from {
+    transform: rotateX(-60deg);
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolodex-card.flip {
+    animation: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .rolodex-card.current {
+    flex-direction: column;
+  }
+}
+
+.rolodex-controls {
+  margin-bottom: 1rem;
+}
+
+.rolodex-button {
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--green);
+  border-radius: 0.5rem;
+  background: var(--green);
+  color: #fff;
+  font: 600 1rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.rolodex-button:disabled {
+  border-color: var(--gold-border);
+  background: transparent;
+  color: #b9b39a;
+  cursor: default;
 }
 
 .back-to-top {

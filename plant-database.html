@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plant Database | Ready, Set, Grow!</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="back-to-top.js" defer></script>
+  <script src="supabase-config.js" defer></script>
+  <script src="plant-database.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Ready, Set, Grow!</a>
+  </header>
+  <main>
+    <a class="back" href="index.html">&larr; Home</a>
+    <nav class="tabs" aria-label="Databases">
+      <a href="forest-database.html">Forest Database</a>
+      <a href="plant-database.html" aria-current="page">Plant Database</a>
+    </nav>
+    <h1>Plant Database</h1>
+    <p class="details">Every plant from the forests, in one place. Search, jump to a letter, or flip through the cards.</p>
+
+    <p id="load-status" class="status" role="status"></p>
+
+    <div id="plant-browser" hidden>
+      <div class="field search-box">
+        <label for="plant-search">Search plants</label>
+        <input id="plant-search" type="search" placeholder="Plant name, scientific name or family">
+      </div>
+
+      <div id="letter-tabs" class="letter-tabs" role="group" aria-label="Jump to letter"></div>
+
+      <p id="card-position" class="status" role="status"></p>
+
+      <div class="rolodex" id="rolodex" tabindex="0" aria-label="Plant rolodex. Use the up and down arrow keys to flip through plants."></div>
+
+      <div class="actions rolodex-controls">
+        <button type="button" id="previous-plant" class="rolodex-button">&uarr; Previous</button>
+        <button type="button" id="next-plant" class="rolodex-button">Next &darr;</button>
+      </div>
+
+      <p id="no-results" hidden>No plants match your search.</p>
+    </div>
+  </main>
+</body>
+</html>
