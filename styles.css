@@ -22,7 +22,7 @@ body {
 /* Home page: a row of pine trees along the bottom. */
 .home {
   min-height: 100vh;
-  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 600px 160px;
+  background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / 900px 240px;
 }
 
 .site-header {
