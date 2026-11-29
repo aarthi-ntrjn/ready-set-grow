@@ -6,7 +6,7 @@
 // class names as either the plant's scientific name (like "Blechnum indicum" or "Calamus spp.") or add
 // the common name to `classScientific` below so the page can match them to the forest's plant list.
 const MODEL_CONFIG = {
-  url: 'https://teachablemachine.withgoogle.com/models/e1EHlzRrw/',
+  url: 'https://teachablemachine.withgoogle.com/models/hx-lLqYdO/',
 
   // A plant counts as present when the model is at least this sure about a photo. The model picks one
   // best match per photo, so a photo can show at most one plant at this level.
