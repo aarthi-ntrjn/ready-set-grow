@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="160" viewBox="0 0 600 160">
+  <defs>
+    <polygon id="pine" points="0,-120 14,-88 7,-88 20,-60 11,-60 28,-24 4,-24 4,0 -4,0 -4,-24 -28,-24 -11,-60 -20,-60 -7,-88 -14,-88"/>
+  </defs>
+  <g fill="#2f6b46">
+    <use href="#pine" transform="translate(40 152) scale(0.8)"/>
+    <use href="#pine" transform="translate(150 152) scale(0.8)"/>
+    <use href="#pine" transform="translate(260 152) scale(0.8)"/>
+    <use href="#pine" transform="translate(370 152) scale(0.8)"/>
+    <use href="#pine" transform="translate(480 152) scale(0.8)"/>
+  </g>
+  <g fill="#1f5a35">
+    <use href="#pine" transform="translate(85 152)"/>
+    <use href="#pine" transform="translate(205 152)"/>
+    <use href="#pine" transform="translate(325 152)"/>
+    <use href="#pine" transform="translate(445 152)"/>
+    <use href="#pine" transform="translate(555 152)"/>
+  </g>
+  <g fill="#0f3320">
+    <use href="#pine" transform="translate(140 152) scale(1.2)"/>
+    <use href="#pine" transform="translate(390 152) scale(1.2)"/>
+    <use href="#pine" transform="translate(510 152) scale(1.2)"/>
+  </g>
+  <rect y="150" width="600" height="10" fill="#14472a"/>
+</svg>
