@@ -169,7 +169,7 @@ form.addEventListener("submit", async (event) => {
         const predictions = await model.predict(selectedImage.image);
         predictions.sort((a, b) => b.probability - a.probability);
 
-        for (const [predictionIndex, prediction] of predictions.slice(0, 5).entries()) {
+        for (const [predictionIndex, prediction] of predictions.slice(0, 3).entries()) {
           addPrediction(predictionList, prediction, predictionIndex);
         }
 
