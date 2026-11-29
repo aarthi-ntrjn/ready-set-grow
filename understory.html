@@ -12,8 +12,59 @@
   </header>
   <main>
     <a class="back" href="index.html">&larr; Home</a>
-    <h1>Identify the missing understory</h1>
-    <p>Identification coming soon!</p>
+    <h1 class="leafy-title">Identify the missing understory</h1>
+    <p>Upload a photo of the ground cover before the forest fire and another after it, then detect which plants are missing.</p>
+    <div class="photo-slots">
+      <section class="photo-slot" data-slot="before">
+        <h2>Before image</h2>
+        <label for="before-file">Choose a before image</label>
+        <input type="file" id="before-file" accept="image/*">
+        <figure id="before-figure" hidden>
+          <img id="before-preview" alt="Before image of the ground cover">
+          <figcaption id="before-caption"></figcaption>
+          <button type="button" id="before-remove">Remove image</button>
+        </figure>
+        <p id="before-error" class="slot-error" role="alert" hidden></p>
+      </section>
+      <section class="photo-slot" data-slot="after">
+        <h2>After forest fire image</h2>
+        <label for="after-file">Choose an after forest fire image</label>
+        <input type="file" id="after-file" accept="image/*">
+        <figure id="after-figure" hidden>
+          <img id="after-preview" alt="After forest fire image of the ground cover">
+          <figcaption id="after-caption"></figcaption>
+          <button type="button" id="after-remove">Remove image</button>
+        </figure>
+        <p id="after-error" class="slot-error" role="alert" hidden></p>
+      </section>
+    </div>
+    <button type="button" id="detect-button" disabled>Detect missing plants</button>
+    <p id="detect-status" role="status"></p>
+    <section id="results" hidden>
+      <h2>Missing plants</h2>
+      <div id="results-list"></div>
+    </section>
   </main>
+  <style>
+    .leafy-title { text-align: center; }
+    .leafy-title::before { content: "\1F33F\1F340"; margin-right: 0.5rem; }
+    .leafy-title::after { content: "\1F340\1F33F"; margin-left: 0.5rem; }
+    .photo-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin: 1rem 0; }
+    .photo-slot input[type="file"] { display: block; margin: 0.5rem 0 1rem; }
+    .photo-slot img { max-width: 100%; max-height: 480px; border-radius: 8px; display: block; }
+    .photo-slot figcaption { margin: 0.5rem 0; font-size: 0.9rem; }
+    .slot-error, #detect-status.error { color: #b00020; }
+    #detect-button { margin: 0.5rem 0; padding: 0.6rem 1.2rem; font-size: 1rem; cursor: pointer; }
+    #detect-button:disabled { cursor: not-allowed; opacity: 0.5; }
+    .result-card { border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+    .result-card h3 { margin: 0 0 0.25rem; }
+    .result-card dl { margin: 0.5rem 0 0; }
+    .result-card dt { font-weight: 700; }
+    .result-card dd { margin: 0 0 0.4rem; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+  <script src="plant-details.js"></script>
+  <script src="understory.js"></script>
 </body>
 </html>
