@@ -1,6 +1,15 @@
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("fonts/nunito-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
-  font-family: system-ui, sans-serif;
+  --font: "Nunito", system-ui, sans-serif;
+  font-family: var(--font);
   color: #1f3d2b;
   background: #fbf8ec;
   --green: #1f6b3a;
@@ -17,6 +26,13 @@
 
 body {
   margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 /* Home page: a row of pine trees along the bottom. */
@@ -240,7 +256,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #285d3b;
   color: #fff;
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   cursor: pointer;
 }
 
@@ -274,7 +290,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: var(--green);
   color: #fff;
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   cursor: pointer;
 }
 
@@ -301,7 +317,7 @@ a:focus-visible {
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--gold-border);
   border-radius: 0.4rem;
-  font: 1rem system-ui, sans-serif;
+  font: 1rem var(--font);
 }
 
 .plants {
@@ -350,7 +366,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: var(--gold-dark);
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   font-weight: 400;
   cursor: pointer;
 }
@@ -526,7 +542,7 @@ a:focus-visible {
   border-radius: 50%;
   background: #fff;
   color: #1f3d2b;
-  font: 1.5rem/1 system-ui, sans-serif;
+  font: 1.5rem/1 var(--font);
   cursor: pointer;
 }
 
@@ -611,7 +627,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: var(--green-dark);
-  font: 0.9rem system-ui, sans-serif;
+  font: 0.9rem var(--font);
   font-weight: 600;
   cursor: pointer;
 }
@@ -825,7 +841,7 @@ a:focus-visible {
   border-radius: 0.4rem;
   background: #fff;
   color: #a32d2d;
-  font: 0.85rem system-ui, sans-serif;
+  font: 0.85rem var(--font);
   cursor: pointer;
 }
 
