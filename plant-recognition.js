@@ -12,9 +12,15 @@ const form = document.querySelector("#plant-image-form");
 let model;
 let selectedImages = [];
 let isAnalyzing = false;
+let isLoadingImages = false;
 
 function updateButton() {
-  recognizeButton.disabled = !model || selectedImages.length === 0 || isAnalyzing;
+  const busy = isAnalyzing || isLoadingImages;
+  recognizeButton.disabled = !model || selectedImages.length === 0 || busy;
+  imageInput.disabled = busy;
+  for (const button of preview.querySelectorAll("button")) {
+    button.disabled = busy;
+  }
 }
 
 function setStatus(element, message, isError = false) {
@@ -22,11 +28,14 @@ function setStatus(element, message, isError = false) {
   element.classList.toggle("error", isError);
 }
 
-function clearSelectedImages() {
-  for (const selectedImage of selectedImages) {
-    URL.revokeObjectURL(selectedImage.url);
-  }
-  selectedImages = [];
+function clearResults() {
+  results.hidden = true;
+  imageResults.replaceChildren();
+}
+
+function showReadyStatus() {
+  const count = selectedImages.length;
+  setStatus(predictionStatus, count > 0 ? `${count} photo${count === 1 ? "" : "s"} ready.` : "");
 }
 
 function createPreview(selectedImage) {
@@ -40,7 +49,23 @@ function createPreview(selectedImage) {
   const caption = document.createElement("figcaption");
   caption.textContent = selectedImage.file.name;
 
-  card.append(image, caption);
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "remove-image-button";
+  removeButton.setAttribute("aria-label", `Remove ${selectedImage.file.name}`);
+  removeButton.textContent = "\u00d7";
+  removeButton.addEventListener("click", () => {
+    selectedImages = selectedImages.filter((item) => item !== selectedImage);
+    URL.revokeObjectURL(selectedImage.url);
+    card.remove();
+    preview.hidden = selectedImages.length === 0;
+    clearResults();
+    showReadyStatus();
+    updateButton();
+    imageInput.focus();
+  });
+
+  card.append(image, caption, removeButton);
   return card;
 }
 
@@ -100,14 +125,13 @@ async function loadModel() {
 }
 
 imageInput.addEventListener("change", async () => {
-  results.hidden = true;
-  imageResults.replaceChildren();
-  preview.replaceChildren();
-  clearSelectedImages();
-  setStatus(predictionStatus, "");
-  updateButton();
-
   const files = Array.from(imageInput.files ?? []);
+  imageInput.value = "";
+  if (files.length === 0) return;
+
+  isLoadingImages = true;
+  updateButton();
+  setStatus(predictionStatus, "Loading photos\u2026");
   const invalidFiles = files.filter((file) => !file.type.startsWith("image/"));
   const imageFiles = files.filter((file) => file.type.startsWith("image/"));
 
@@ -121,6 +145,7 @@ imageInput.addEventListener("change", async () => {
       const selectedImage = { file, url, image };
       selectedImages.push(selectedImage);
       preview.append(createPreview(selectedImage));
+      clearResults();
     } catch (error) {
       URL.revokeObjectURL(url);
       console.error(`Could not read selected image "${file.name}".`, error);
@@ -128,6 +153,7 @@ imageInput.addEventListener("change", async () => {
     }
   }
 
+  isLoadingImages = false;
   preview.hidden = selectedImages.length === 0;
   if (selectedImages.length > 0) {
     const invalidMessage = invalidFiles.length > 0
@@ -138,7 +164,7 @@ imageInput.addEventListener("change", async () => {
       `${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"} ready.${invalidMessage}`,
       invalidFiles.length > 0,
     );
-  } else if (files.length > 0) {
+  } else {
     setStatus(predictionStatus, "No readable image files were selected. Choose image files and try again.", true);
   }
 
@@ -147,11 +173,10 @@ imageInput.addEventListener("change", async () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!model || selectedImages.length === 0 || isAnalyzing) return;
+  if (!model || selectedImages.length === 0 || isAnalyzing || isLoadingImages) return;
 
   isAnalyzing = true;
   updateButton();
-  imageInput.disabled = true;
   setStatus(predictionStatus, `Analyzing ${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"}\u2026`);
   results.hidden = false;
   imageResults.replaceChildren();
@@ -193,7 +218,6 @@ form.addEventListener("submit", async (event) => {
       : `Finished analyzing ${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"}.`;
     setStatus(predictionStatus, message, failedPredictions > 0);
   } finally {
-    imageInput.disabled = false;
     isAnalyzing = false;
     updateButton();
   }

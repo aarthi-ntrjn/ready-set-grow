@@ -433,12 +433,40 @@ a:focus-visible {
 }
 
 .image-preview-card {
+  position: relative;
   min-width: 0;
   margin: 0;
   padding: 0.5rem;
   border: 1px solid #c8dac1;
   border-radius: 0.5rem;
   background: #f7faf4;
+}
+
+.remove-image-button {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid #7e9c79;
+  border-radius: 50%;
+  background: #fff;
+  color: #1f3d2b;
+  font: 1.5rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.remove-image-button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.remove-image-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .image-preview-card img {

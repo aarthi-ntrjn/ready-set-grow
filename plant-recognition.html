@@ -24,9 +24,10 @@
       <p id="model-status" class="recognition-status" role="status" aria-live="polite">Loading the plant recognition model&hellip;</p>
       <form id="plant-image-form">
         <label class="upload-control" for="plant-images">
-          <span>Select one or more images</span>
-          <input id="plant-images" name="plant-images" type="file" accept="image/*" multiple required>
+          <span>Add one or more images</span>
+          <input id="plant-images" name="plant-images" type="file" accept="image/*" multiple>
         </label>
+        <p class="recognition-note">You can add photos in multiple selections. Use the X on a photo to remove it.</p>
         <div class="image-preview-grid" id="image-preview" hidden></div>
         <button class="recognize-button" id="recognize-button" type="submit" disabled>Identify plants</button>
       </form>
