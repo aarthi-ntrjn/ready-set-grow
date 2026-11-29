@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="A pink bow">
+  <defs>
+    <linearGradient id="loop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb3d4"/>
+      <stop offset="1" stop-color="#f06aa7"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f27ab0"/>
+      <stop offset="1" stop-color="#dc4f8f"/>
+    </linearGradient>
+  </defs>
+  <!-- tails -->
+  <path d="M110 88 L72 150 L98 140 L108 158 L128 98 Z" fill="url(#tail)"/>
+  <path d="M130 88 L168 150 L142 140 L132 158 L112 98 Z" fill="url(#tail)"/>
+  <!-- loops -->
+  <path d="M120 82 C92 14 16 6 10 52 C6 96 72 116 120 82 Z" fill="url(#loop)"/>
+  <path d="M120 82 C148 14 224 6 230 52 C234 96 168 116 120 82 Z" fill="url(#loop)"/>
+  <!-- folds inside the loops -->
+  <path d="M110 78 C88 44 46 34 32 50" fill="none" stroke="#d24a8a" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <path d="M130 78 C152 44 194 34 208 50" fill="none" stroke="#d24a8a" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <!-- highlights -->
+  <path d="M40 40 C54 26 80 28 92 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M200 40 C186 26 160 28 148 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <!-- knot -->
+  <rect x="102" y="62" width="36" height="42" rx="14" fill="#f0609f"/>
+  <rect x="108" y="68" width="10" height="30" rx="5" fill="#ff9ccc" opacity="0.7"/>
+</svg>
