@@ -19,6 +19,17 @@ body {
   margin: 0;
 }
 
+/* Home page: a forest floor of soil, leaves, twigs and moss behind the content. */
+.home {
+  min-height: 100vh;
+  background: #3b2a1a url("images/forest-floor.svg") 0 0 / 400px 400px;
+}
+
+.home h1 {
+  color: #fbf8ec;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
 .site-header {
   padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2));
   border-bottom: 4px solid var(--gold);
