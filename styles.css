@@ -21,7 +21,7 @@ body {
 
 /* Home page: a row of pine trees along the bottom. */
 .home {
-  --tree-height: max(320px, calc((100vh - 32rem) / 1.2));
+  --tree-height: max(360px, calc((100vh - 32rem) / 1.6));
   min-height: 100vh;
   background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / calc(var(--tree-height) * 3.75) var(--tree-height);
 }
