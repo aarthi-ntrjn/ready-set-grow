@@ -115,10 +115,11 @@ a:focus-visible {
 .team-photo img {
   display: block;
   flex: 1 1 0;
-  width: 100%;
+  align-self: center;
+  width: auto;
+  max-width: 100%;
   min-height: 0;
   border-radius: 0.5rem;
-  background: var(--gold-light);
   object-fit: contain;
 }
 
