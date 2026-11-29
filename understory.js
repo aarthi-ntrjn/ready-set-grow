@@ -5,6 +5,8 @@ const forestSelect = document.getElementById('forest-select');
 const forestInfoEl = document.getElementById('forest-info');
 const photoInput = document.getElementById('photos');
 const thumbsEl = document.getElementById('thumbs');
+const beforeInput = document.getElementById('before-photo');
+const beforeThumbEl = document.getElementById('before-thumb');
 const analyzeBtn = document.getElementById('analyze');
 const statusEl = document.getElementById('analyze-status');
 const resultsEl = document.getElementById('results');
@@ -15,6 +17,7 @@ const MAX_PHOTOS = 12;
 let forestPlants = [];
 let forestReady = false;
 let photos = [];
+let beforePhoto = null;
 let modelPromise = null;
 let analyzing = false;
 
@@ -130,6 +133,42 @@ function updateControls() {
   analyzeBtn.disabled = analyzing || !forestReady || photos.length === 0;
 }
 
+// ---- Before image (optional) ----
+
+function renderBeforeThumb() {
+  beforeThumbEl.replaceChildren();
+  if (!beforePhoto) return;
+  const item = document.createElement('li');
+  item.className = 'thumb';
+
+  const img = document.createElement('img');
+  img.src = beforePhoto.url;
+  img.alt = `Before image: ${beforePhoto.file.name}`;
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'thumb-remove';
+  remove.textContent = 'Remove';
+  remove.setAttribute('aria-label', 'Remove the before image');
+  remove.addEventListener('click', () => {
+    URL.revokeObjectURL(beforePhoto.url);
+    beforePhoto = null;
+    renderBeforeThumb();
+  });
+
+  item.append(img, remove);
+  beforeThumbEl.append(item);
+}
+
+beforeInput.addEventListener('change', () => {
+  const file = [...beforeInput.files].find((candidate) => candidate.type.startsWith('image/'));
+  beforeInput.value = '';
+  if (!file) return;
+  if (beforePhoto) URL.revokeObjectURL(beforePhoto.url);
+  beforePhoto = { file, url: URL.createObjectURL(file) };
+  renderBeforeThumb();
+});
+
 // ---- Forest picker ----
 
 forestSelect.addEventListener('change', async () => {
@@ -215,10 +254,24 @@ async function analyze() {
       statusEl.textContent = 'None of the photos could be read. Try different images.';
       return;
     }
-    showResults(best);
-    statusEl.textContent = skipped
-      ? `Done. ${skipped} ${skipped === 1 ? 'photo' : 'photos'} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped.`
-      : 'Done.';
+
+    let beforeBest = null; // class name -> probability, only when a before image was given
+    let beforeSkipped = false;
+    if (beforePhoto) {
+      statusEl.textContent = 'Checking the before image...';
+      try {
+        const img = await loadImage(beforePhoto.url);
+        beforeBest = new Map((await model.predict(img)).map(({ className, probability }) => [className, probability]));
+      } catch {
+        beforeSkipped = true;
+      }
+    }
+
+    showResults(best, beforeBest);
+    const notes = [];
+    if (skipped) notes.push(`${skipped} ${skipped === 1 ? 'photo' : 'photos'} could not be read and ${skipped === 1 ? 'was' : 'were'} skipped`);
+    if (beforeSkipped) notes.push('the before image could not be read');
+    statusEl.textContent = notes.length ? `Done. ${notes.join(', and ')}.` : 'Done.';
   } catch (error) {
     console.error(error);
     statusEl.textContent = '';
@@ -262,10 +315,11 @@ function listSection(title, items, emptyText) {
   return section;
 }
 
-function showResults(best) {
+function showResults(best, beforeBest) {
   const threshold = MODEL_CONFIG.threshold;
   const labels = [...best.keys()];
   const detected = labels.filter((label) => best.get(label).probability >= threshold);
+  const beforeDetected = beforeBest ? [...beforeBest.keys()].filter((label) => beforeBest.get(label) >= threshold) : [];
 
   const percent = (label) => `${Math.round(best.get(label).probability * 100)}% sure, photo ${best.get(label).photo}`;
   const present = [];
@@ -290,20 +344,41 @@ function showResults(best) {
       continue;
     }
     const top = classes.reduce((a, b) => (best.get(a).probability >= best.get(b).probability ? a : b));
+    const seenBefore = beforeDetected.some((label) => labelMatchesPlant(label, plant));
     missing.push({
       name: plant.name,
-      detail: `closest match was ${Math.round(best.get(top).probability * 100)}% sure, below the ${Math.round(threshold * 100)}% needed${plant.scientific_name ? ` (${plant.scientific_name})` : ''}`,
+      detail: `${seenBefore ? 'was visible in the before image; ' : ''}closest match was ${Math.round(best.get(top).probability * 100)}% sure, below the ${Math.round(threshold * 100)}% needed${plant.scientific_name ? ` (${plant.scientific_name})` : ''}`,
     });
   }
 
-  resultsEl.replaceChildren(
+  const lost = [];
+  if (beforeBest) {
+    for (const label of beforeDetected) {
+      if (detected.includes(label)) continue;
+      const plant = forestPlants.find((candidate) => labelMatchesPlant(label, candidate));
+      if (plant && presentPlantIds.has(plant.id)) continue;
+      const scientific = plant && plant.scientific_name ? ` (${plant.scientific_name})` : '';
+      lost.push({
+        name: plant ? plant.name : label,
+        detail: `${Math.round(beforeBest.get(label) * 100)}% sure in the before image${scientific}`,
+      });
+    }
+  }
+
+  const groups = [
     listSection('Present understory', present, 'The model did not spot any of the plants it knows in these photos.'),
     listSection(
       'Missing understory',
       missing,
       'Every plant this forest should have, that the model knows, showed up in your photos.'
-    )
-  );
+    ),
+  ];
+  if (beforeBest) {
+    groups.push(
+      listSection('Seen in the before image but not now', lost, 'Nothing the model spotted in the before image is gone from your photos.')
+    );
+  }
+  resultsEl.replaceChildren(...groups);
 
   if (uncheckable.length) {
     const note = document.createElement('details');
