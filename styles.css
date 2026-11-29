@@ -32,12 +32,12 @@ body {
 
 /* Home page tabs: small, wide rectangles (short sides left and right). */
 .home .options {
-  grid-template-columns: repeat(2, 1fr);
-  max-width: 30rem;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 40rem;
   gap: 0.75rem;
 }
 
-@media (max-width: 24rem) {
+@media (max-width: 30rem) {
   .home .options {
     grid-template-columns: 1fr;
   }
