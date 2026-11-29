@@ -42,7 +42,7 @@ textarea {
   background: #fbf8ec url("images/pine-trees.svg") repeat-x left bottom / calc(var(--tree-height) * 3.75) var(--tree-height);
 }
 
-/* Home page tiles: bigger, three per row. */
+/* Home page tiles: a 2x2 grid of tools, a divider, then two stacked tiles. */
 .home main {
   max-width: 84rem;
   padding: 2.5rem 2rem 1rem;
@@ -53,21 +53,50 @@ textarea {
 }
 
 .home .options {
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
   gap: 1.5rem;
 }
 
-@media (max-width: 40rem) {
+.home .tile-grid {
+  display: grid;
+  flex: 2;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.home .tile-stack {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.home .tile-divider {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+@media (max-width: 50rem) {
   .home .options {
+    flex-direction: column;
+  }
+
+  .home .tile-grid {
     grid-template-columns: 1fr;
+  }
+
+  .home .tile-divider {
+    width: auto;
+    height: 3px;
   }
 }
 
 .home .options a {
   align-items: center;
-  min-height: 9rem;
-  padding: 2rem 2.5rem;
-  font-size: 1.6rem;
+  min-height: 7.5rem;
+  padding: 1.5rem 2rem;
+  font-size: 1.4rem;
 }
 
 .site-header {
