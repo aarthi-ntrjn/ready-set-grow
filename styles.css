@@ -123,12 +123,6 @@ a:focus-visible {
   object-fit: contain;
 }
 
-.team-photo figcaption {
-  margin-top: 0.15rem;
-  color: #4a6355;
-  font-size: 0.65rem;
-}
-
 .team-text {
   flex: 0 0 auto;
 }
