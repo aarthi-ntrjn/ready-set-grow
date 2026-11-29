@@ -48,6 +48,10 @@ textarea {
   padding: 2.5rem 2rem 1rem;
 }
 
+.home .site-header {
+  padding-inline: max(2rem, calc((100% - 84rem) / 2 + 2rem));
+}
+
 .home .options {
   grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
@@ -67,7 +71,7 @@ textarea {
 }
 
 .site-header {
-  padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2));
+  padding: 1.5rem max(1.5rem, calc((100% - 60rem) / 2 + 1.5rem));
   border-bottom: 4px solid var(--gold);
   background: var(--green-dark);
 }
