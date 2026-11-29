@@ -418,117 +418,33 @@ a:focus-visible {
   color: var(--green-dark);
 }
 
-.rolodex {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-width: 40rem;
+.plant-cards {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
   margin: 1rem 0;
-  perspective: 900px;
 }
 
-.rolodex:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 6px;
-}
-
-.rolodex-card {
-  width: 100%;
-  border: 1px solid var(--gold-border);
-  border-radius: 0.75rem;
-  background: #fff;
-  color: var(--green-dark);
-}
-
-.rolodex-card.side {
-  padding: 0.6rem 1.25rem;
-  font: 600 1rem system-ui, sans-serif;
-  text-align: left;
-  cursor: pointer;
-}
-
-.rolodex-card.side[data-offset="-2"] {
-  transform: rotateX(40deg) scale(0.88);
-  opacity: 0.45;
-}
-
-.rolodex-card.side[data-offset="-1"] {
-  transform: rotateX(25deg) scale(0.94);
-  opacity: 0.75;
-}
-
-.rolodex-card.side[data-offset="1"] {
-  transform: rotateX(-25deg) scale(0.94);
-  opacity: 0.75;
-}
-
-.rolodex-card.side[data-offset="2"] {
-  transform: rotateX(-40deg) scale(0.88);
-  opacity: 0.45;
-}
-
-.rolodex-card.side:hover {
-  border-color: var(--gold);
-  background: var(--gold-light);
-}
-
-.rolodex-card.current {
+.plant-card {
   display: flex;
   gap: 1rem;
   align-items: flex-start;
   padding: 1.5rem;
   border: 2px solid var(--gold);
+  border-radius: 0.75rem;
+  background: #fff;
   box-shadow: 0 4px 14px rgba(138, 109, 11, 0.2);
 }
 
-.rolodex-card.current h2 {
+.plant-card h2 {
   margin: 0 0 0.5rem;
   color: var(--green-dark);
 }
 
-.rolodex-card.flip {
-  animation: rolodex-flip 0.25s ease-out;
-  transform-origin: top center;
-}
-
-@keyframes rolodex-flip {
-  from {
-    transform: rotateX(-60deg);
-    opacity: 0.3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rolodex-card.flip {
-    animation: none;
-  }
-}
-
 @media (max-width: 30rem) {
-  .rolodex-card.current {
+  .plant-card {
     flex-direction: column;
   }
-}
-
-.rolodex-controls {
-  margin-bottom: 1rem;
-}
-
-.rolodex-button {
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--green);
-  border-radius: 0.5rem;
-  background: var(--green);
-  color: #fff;
-  font: 600 1rem system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.rolodex-button:disabled {
-  border-color: var(--gold-border);
-  background: transparent;
-  color: #b9b39a;
-  cursor: default;
 }
 
 .back-to-top {
