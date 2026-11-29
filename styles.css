@@ -22,12 +22,12 @@ body {
 /* Home page: a forest floor of soil, leaves, twigs and moss behind the content. */
 .home {
   min-height: 100vh;
-  background: #3b2a1a url("images/forest-floor.svg") 0 0 / 400px 400px;
+  background: #1d3a22 url("images/forest-background.jpg") center / cover fixed no-repeat;
 }
 
 .home h1 {
   color: #fbf8ec;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6);
 }
 
 .site-header {
