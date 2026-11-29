@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Identify a plant | Ready, Set, Grow!</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js" defer></script>
+  <script src="plant-recognition.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Ready, Set, Grow!</a>
+  </header>
+  <main>
+    <a class="back" href="index.html">&larr; Home</a>
+    <h1>Identify a plant</h1>
+    <p>Upload one or more plant photos and the model will show the closest matches for each one.</p>
+
+    <section class="recognition-card" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">Choose plant photos</h2>
+      <p id="model-status" class="recognition-status" role="status" aria-live="polite">Loading the plant recognition model&hellip;</p>
+      <form id="plant-image-form">
+        <label class="upload-control" for="plant-images">
+          <span>Select one or more images</span>
+          <input id="plant-images" name="plant-images" type="file" accept="image/*" multiple required>
+        </label>
+        <div class="image-preview-grid" id="image-preview" hidden></div>
+        <button class="recognize-button" id="recognize-button" type="submit" disabled>Identify plants</button>
+      </form>
+      <p id="prediction-status" class="recognition-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="recognition-results" id="recognition-results" aria-labelledby="results-heading" aria-live="polite" hidden>
+      <h2 id="results-heading">Results for each photo</h2>
+      <div class="image-results" id="image-results"></div>
+    </section>
+
+    <p class="recognition-note">This prototype recognizes the 36 plant classes used to train its model. Results are suggestions, not a definitive identification. Your selected photo is analyzed in your browser and is not uploaded.</p>
+  </main>
+</body>
+</html>

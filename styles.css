@@ -324,6 +324,167 @@ a:focus-visible {
   color: #a32d2d;
 }
 
+.recognition-card,
+.recognition-results {
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.recognition-card h2,
+.recognition-results h2 {
+  margin-top: 0;
+}
+
+.recognition-status {
+  min-height: 1.5rem;
+  color: #4a6355;
+}
+
+.recognition-status.error {
+  color: #a32d2d;
+}
+
+.upload-control {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+  font-weight: 600;
+}
+
+.upload-control input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px dashed #7e9c79;
+  border-radius: 0.5rem;
+  background: #f7faf4;
+  font: inherit;
+}
+
+.image-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.image-preview-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  background: #f7faf4;
+}
+
+.image-preview-card img {
+  display: block;
+  width: 100%;
+  height: 9rem;
+  border-radius: 0.5rem;
+  object-fit: contain;
+}
+
+.image-preview-card figcaption {
+  margin-top: 0.5rem;
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recognize-button {
+  margin-top: 1rem;
+  padding: 0.7rem 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #285d3b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recognize-button:disabled {
+  background: #8a9b8e;
+  cursor: not-allowed;
+}
+
+.recognition-results h2 {
+  margin-bottom: 1rem;
+}
+
+.image-results {
+  display: grid;
+  gap: 1rem;
+}
+
+.prediction-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  background: #f7faf4;
+}
+
+.prediction-card h3 {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.prediction-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding-left: 1.5rem;
+}
+
+.prediction-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 1rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f7faf4;
+}
+
+.prediction-item.top-prediction {
+  background: #e6f0df;
+  font-weight: 700;
+}
+
+.prediction-label {
+  overflow-wrap: anywhere;
+}
+
+.prediction-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.prediction-meter {
+  grid-column: 1 / -1;
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dce5d8;
+}
+
+.prediction-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #398052;
+}
+
+.recognition-note {
+  max-width: 48rem;
+  color: #4a6355;
+  font-size: 0.9rem;
+}
+
 [hidden] {
   display: none !important;
 }
