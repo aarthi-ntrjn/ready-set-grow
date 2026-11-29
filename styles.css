@@ -93,7 +93,55 @@ a:focus-visible {
 }
 
 .forest h2 {
-  margin-top: 0;
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.forest summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.forest summary::-webkit-details-marker {
+  display: none;
+}
+
+.forest summary::before {
+  content: "\25B8";
+  color: #285d3b;
+}
+
+.forest[open] summary::before {
+  content: "\25BE";
+}
+
+.forest summary:focus-visible {
+  outline: 3px solid #287547;
+  outline-offset: 3px;
+}
+
+.forest .count {
+  color: #4a6355;
+  font-size: 0.9rem;
+}
+
+.forest-body {
+  margin-top: 1rem;
+}
+
+.search-box {
+  max-width: 40rem;
+  margin-bottom: 1.5rem;
+}
+
+.search-box input {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #c8dac1;
+  border-radius: 0.5rem;
+  font: inherit;
 }
 
 .plants {

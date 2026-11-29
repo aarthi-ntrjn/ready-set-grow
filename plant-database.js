@@ -65,6 +65,8 @@ function importLegacyForests(legacyForests) {
 const forestsEl = document.getElementById('forests');
 const emptyMessageEl = document.getElementById('empty-message');
 const addForestForm = document.getElementById('add-forest');
+const searchBox = document.getElementById('search-box');
+const searchInput = document.getElementById('search');
 const syncStatusEl = document.getElementById('sync-status');
 
 function setSyncStatus(text, isError = false) {
@@ -356,7 +358,8 @@ function button(text, className, ariaLabel) {
 }
 
 // Builds a name with Edit and Delete buttons; Edit swaps the name for an input.
-function nameRow(container, name, kind, onRename, onDelete, deleteText = 'Delete') {
+// With showName false the name is left out because it is already shown nearby.
+function nameRow(container, name, kind, onRename, onDelete, deleteText = 'Delete', showName = true) {
   container.replaceChildren();
 
   const nameEl = document.createElement('span');
@@ -381,7 +384,9 @@ function nameRow(container, name, kind, onRename, onDelete, deleteText = 'Delete
     saveBtn.textContent = 'Save';
 
     const cancelBtn = button('Cancel', 'secondary', `Cancel editing ${kind} ${name}`);
-    cancelBtn.addEventListener('click', () => nameRow(container, name, kind, onRename, onDelete, deleteText));
+    cancelBtn.addEventListener('click', () =>
+      nameRow(container, name, kind, onRename, onDelete, deleteText, showName)
+    );
 
     form.append(input, saveBtn, cancelBtn);
     form.addEventListener('submit', (event) => {
@@ -397,7 +402,7 @@ function nameRow(container, name, kind, onRename, onDelete, deleteText = 'Delete
 
   deleteBtn.addEventListener('click', onDelete);
 
-  container.append(nameEl, editBtn, deleteBtn);
+  container.append(...(showName ? [nameEl] : []), editBtn, deleteBtn);
 }
 
 // Shows the plant's image; plants saved without one get a lookup the first time they're displayed.
@@ -409,6 +414,7 @@ function plantImage(plant) {
     wrapper.replaceChildren();
     if (plant.imageUrl) {
       const img = document.createElement('img');
+      img.loading = 'lazy';
       img.src = plant.imageUrl;
       img.alt = plant.name;
       wrapper.append(img);
@@ -698,18 +704,57 @@ function forestInfo(forest, forestIndex) {
   return info;
 }
 
+// Forests the user has expanded; they start collapsed and stay open across re-renders.
+const openForests = new Set();
+
 function render() {
   forestsEl.replaceChildren();
-  emptyMessageEl.hidden = data.forests.length > 0;
+
+  const query = searchInput.value.trim().toLowerCase();
+  let shown = 0;
 
   data.forests.forEach((forest, index) => {
-    const section = document.createElement('section');
-    section.className = 'forest';
+    const allPlants = forest.plantIds.map(plantById).filter(Boolean);
+    const nameMatches = !query || forest.name.toLowerCase().includes(query);
+    const matchingPlants = query
+      ? allPlants.filter(
+          (plant) => plant.name.toLowerCase().includes(query) || plant.scientificName.toLowerCase().includes(query)
+        )
+      : allPlants;
+    if (!nameMatches && matchingPlants.length === 0) return;
+    shown++;
 
-    const heading = document.createElement('h2');
-    heading.className = 'row';
+    // A forest found only through its plants opens and lists just those plants.
+    const plants = nameMatches ? allPlants : matchingPlants;
+    const section = document.createElement('details');
+    section.className = 'forest';
+    section.open = openForests.has(forest.id) || !nameMatches;
+
+    const summary = document.createElement('summary');
+    const title = document.createElement('h2');
+    const nameEl = document.createElement('span');
+    nameEl.className = 'name';
+    nameEl.textContent = forest.name;
+    title.append(nameEl);
+    const count = document.createElement('span');
+    count.className = 'count';
+    count.textContent = `${allPlants.length} ${allPlants.length === 1 ? 'plant' : 'plants'}`;
+    summary.append(title, count);
+    summary.addEventListener('click', (event) => {
+      event.preventDefault();
+      section.open = !section.open;
+      if (section.open) openForests.add(forest.id);
+      else openForests.delete(forest.id);
+    });
+    section.append(summary);
+
+    const body = document.createElement('div');
+    body.className = 'forest-body';
+
+    const actions = document.createElement('div');
+    actions.className = 'row forest-actions';
     nameRow(
-      heading,
+      actions,
       forest.name,
       'forest',
       (newName) => {
@@ -723,31 +768,44 @@ function render() {
           : `Delete ${forest.name}?`;
         if (!confirm(message)) return;
         data.forests.splice(index, 1);
+        openForests.delete(forest.id);
         removeUnusedPlants();
         save();
         render();
-      }
+      },
+      'Delete',
+      false
     );
-    section.append(heading, forestInfo(forest, index));
+    body.append(actions, forestInfo(forest, index));
 
-    const plants = forest.plantIds.map(plantById).filter(Boolean);
-    if (plants.length === 0) {
+    if (!nameMatches) {
+      const note = document.createElement('p');
+      note.className = 'status';
+      note.textContent = `Showing only plants that match "${searchInput.value.trim()}".`;
+      body.append(note);
+    }
+
+    if (allPlants.length === 0) {
       const empty = document.createElement('p');
       empty.textContent = 'No plants yet.';
-      section.append(empty);
+      body.append(empty);
     } else {
       const list = document.createElement('ul');
       list.className = 'plants';
       plants.forEach((plant, plantIndex) => {
         list.append(plantItem(forest, plant, index, plantIndex));
       });
-      section.append(list);
+      body.append(list);
     }
 
-    section.append(plantForm(forest, index));
+    body.append(plantForm(forest, index));
+    section.append(body);
 
     forestsEl.append(section);
   });
+
+  emptyMessageEl.textContent = data.forests.length ? 'No forests or plants match your search.' : 'No forests yet.';
+  emptyMessageEl.hidden = shown > 0;
 }
 
 function field(id, labelText, control) {
@@ -894,17 +952,21 @@ addForestForm.addEventListener('submit', (event) => {
   const form = event.currentTarget;
   const name = form.elements.forest.value.trim();
   if (!name) return;
-  data.forests.push({
+  const forest = {
     id: newId(),
     name,
     location: form.elements.location.value.trim(),
     description: form.elements.description.value.trim(),
     plantIds: [],
-  });
+  };
+  data.forests.push(forest);
+  openForests.add(forest.id);
   form.reset();
   save();
   render();
 });
+
+searchInput.addEventListener('input', render);
 
 async function init() {
   if (cloudEnabled) {
@@ -921,6 +983,7 @@ async function init() {
     loadLocal();
   }
   addForestForm.hidden = false;
+  searchBox.hidden = false;
   render();
 }
 
