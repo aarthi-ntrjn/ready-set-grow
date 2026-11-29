@@ -6,7 +6,11 @@ const SEEDED_KEY = 'ready-set-grow-seeded';
 const data = { forests: [], plants: [] };
 
 function newId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 3) | 8).toString(16);
+  });
 }
 
 const plantById = (id) => data.plants.find((plant) => plant.id === id);
@@ -58,34 +62,217 @@ function importLegacyForests(legacyForests) {
   }
 }
 
-const storedData = localStorage.getItem(DATA_KEY);
-if (storedData) {
-  Object.assign(data, JSON.parse(storedData));
-} else {
-  importLegacyForests(JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]'));
-  save();
-}
-
 const forestsEl = document.getElementById('forests');
 const emptyMessageEl = document.getElementById('empty-message');
+const addForestForm = document.getElementById('add-forest');
+const syncStatusEl = document.getElementById('sync-status');
+
+function setSyncStatus(text, isError = false) {
+  syncStatusEl.textContent = text;
+  syncStatusEl.classList.toggle('error', isError);
+}
+
+// Data is stored in Supabase once supabase-config.js has a key; otherwise in this browser.
+const cloudEnabled = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+// ---- Cloud storage (Supabase REST API) ----
+
+function authHeaders() {
+  const headers = { apikey: SUPABASE_ANON_KEY };
+  // Legacy anon keys are JWTs and are also sent as a bearer token; newer publishable keys are not.
+  if (SUPABASE_ANON_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  return headers;
+}
+
+async function api(path, { method = 'GET', body, prefer } = {}) {
+  const headers = authHeaders();
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (prefer) headers.Prefer = prefer;
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
+  return method === 'GET' ? response.json() : null;
+}
+
+const forestRow = (forest) => ({
+  id: forest.id,
+  name: forest.name,
+  location: forest.location,
+  description: forest.description,
+});
+
+const plantRow = (plant) => ({
+  id: plant.id,
+  name: plant.name,
+  scientific_name: plant.scientificName,
+  family: plant.family,
+  description: plant.description,
+  image_url: plant.imageUrl,
+  image_checked: Boolean(plant.imageChecked),
+});
+
+const linkKey = (forestId, plantId) => `${forestId}|${plantId}`;
+
+function takeSnapshot() {
+  const snapshot = { forests: new Map(), plants: new Map(), links: new Set() };
+  for (const forest of data.forests) {
+    snapshot.forests.set(forest.id, JSON.stringify(forestRow(forest)));
+    for (const plantId of forest.plantIds) snapshot.links.add(linkKey(forest.id, plantId));
+  }
+  for (const plant of data.plants) snapshot.plants.set(plant.id, JSON.stringify(plantRow(plant)));
+  return snapshot;
+}
+
+// What the cloud is known to hold; each save sends only the difference.
+let synced = takeSnapshot();
+let syncQueue = Promise.resolve();
+
+async function syncToCloud() {
+  const current = takeSnapshot();
+  const upsert = (map, previous) =>
+    [...map].filter(([id, json]) => previous.get(id) !== json).map(([, json]) => JSON.parse(json));
+  const changedForests = upsert(current.forests, synced.forests);
+  const changedPlants = upsert(current.plants, synced.plants);
+  const addedLinks = [...current.links].filter((key) => !synced.links.has(key));
+  const removedLinks = [...synced.links].filter(
+    (key) => !current.links.has(key) && current.forests.has(key.split('|')[0])
+  );
+  const removedForests = [...synced.forests.keys()].filter((id) => !current.forests.has(id));
+  const removedPlants = [...synced.plants.keys()].filter((id) => !current.plants.has(id));
+
+  if (!(changedForests.length || changedPlants.length || addedLinks.length || removedLinks.length ||
+      removedForests.length || removedPlants.length)) {
+    return;
+  }
+
+  setSyncStatus('Saving...');
+  try {
+    if (changedForests.length) {
+      await api('forests?on_conflict=id', {
+        method: 'POST', body: changedForests, prefer: 'resolution=merge-duplicates,return=minimal',
+      });
+    }
+    if (changedPlants.length) {
+      await api('plants?on_conflict=id', {
+        method: 'POST', body: changedPlants, prefer: 'resolution=merge-duplicates,return=minimal',
+      });
+    }
+    if (addedLinks.length) {
+      await api('forest_plants?on_conflict=forest_id,plant_id', {
+        method: 'POST',
+        body: addedLinks.map((key) => {
+          const [forest_id, plant_id] = key.split('|');
+          return { forest_id, plant_id };
+        }),
+        prefer: 'resolution=ignore-duplicates,return=minimal',
+      });
+    }
+    for (const key of removedLinks) {
+      const [forestId, plantId] = key.split('|');
+      await api(`forest_plants?forest_id=eq.${forestId}&plant_id=eq.${plantId}`, { method: 'DELETE' });
+    }
+    if (removedForests.length) await api(`forests?id=in.(${removedForests.join(',')})`, { method: 'DELETE' });
+    if (removedPlants.length) await api(`plants?id=in.(${removedPlants.join(',')})`, { method: 'DELETE' });
+    synced = current;
+    setSyncStatus('All changes saved.');
+  } catch (error) {
+    console.error(error);
+    setSyncStatus('Could not save to the cloud. It will retry with your next change.', true);
+  }
+}
+
+async function loadFromCloud() {
+  const [forests, plants, links] = await Promise.all([
+    api('forests?select=*&order=created_at'),
+    api('plants?select=*'),
+    api('forest_plants?select=*'),
+  ]);
+
+  data.plants = plants.map((plant) => ({
+    id: plant.id,
+    name: plant.name,
+    scientificName: plant.scientific_name,
+    family: plant.family,
+    description: plant.description,
+    imageUrl: plant.image_url,
+    imageChecked: plant.image_checked,
+  }));
+  data.forests = forests.map((forest) => ({
+    id: forest.id,
+    name: forest.name,
+    location: forest.location,
+    description: forest.description,
+    plantIds: links
+      .filter((link) => link.forest_id === forest.id)
+      .map((link) => link.plant_id)
+      .filter(plantById)
+      .sort((a, b) => plantById(a).name.localeCompare(plantById(b).name)),
+  }));
+  synced = takeSnapshot();
+
+  // An empty cloud database is filled once with this browser's forests and the sample forests.
+  if (!data.forests.length && !data.plants.length) {
+    const local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+    if (local) {
+      importLegacyForests(
+        local.forests.map((forest) => ({
+          ...forest,
+          plants: forest.plantIds.map((id) => local.plants.find((plant) => plant.id === id)).filter(Boolean),
+        }))
+      );
+    } else {
+      importLegacyForests(JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]'));
+    }
+    importLegacyForests(SEED_FORESTS);
+    save();
+  }
+}
+
+// ---- Storage used by the rest of the page ----
 
 function save() {
-  localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  if (cloudEnabled) syncQueue = syncQueue.then(syncToCloud);
+  else localStorage.setItem(DATA_KEY, JSON.stringify(data));
 }
 
-// Each sample forest is offered once; forests you delete afterwards stay deleted.
-let offeredSeeds = [];
-try {
-  offeredSeeds = JSON.parse(localStorage.getItem(SEEDED_KEY)) || [];
-} catch {
-  // An unreadable or older flag just means the samples are offered again.
+function loadLocal() {
+  const storedData = localStorage.getItem(DATA_KEY);
+  if (storedData) {
+    Object.assign(data, JSON.parse(storedData));
+  } else {
+    importLegacyForests(JSON.parse(localStorage.getItem(LEGACY_KEY) || '[]'));
+    save();
+  }
+
+  // Each sample forest is offered once; forests you delete afterwards stay deleted.
+  let offeredSeeds = [];
+  try {
+    offeredSeeds = JSON.parse(localStorage.getItem(SEEDED_KEY)) || [];
+  } catch {
+    // An unreadable or older flag just means the samples are offered again.
+  }
+  if (!Array.isArray(offeredSeeds)) offeredSeeds = [];
+  const newSeeds = SEED_FORESTS.filter((seed) => !offeredSeeds.includes(seed.name));
+  if (newSeeds.length) {
+    importLegacyForests(newSeeds);
+    localStorage.setItem(SEEDED_KEY, JSON.stringify([...offeredSeeds, ...newSeeds.map((seed) => seed.name)]));
+    save();
+  }
 }
-if (!Array.isArray(offeredSeeds)) offeredSeeds = [];
-const newSeeds = SEED_FORESTS.filter((seed) => !offeredSeeds.includes(seed.name));
-if (newSeeds.length) {
-  importLegacyForests(newSeeds);
-  localStorage.setItem(SEEDED_KEY, JSON.stringify([...offeredSeeds, ...newSeeds.map((seed) => seed.name)]));
-  save();
+
+// Uploaded images go to the cloud's image bucket, or are embedded in the page data when running locally.
+async function uploadImage(blob) {
+  const name = `${newId()}.jpg`;
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/plant-images/${name}`, {
+    method: 'POST',
+    headers: { ...authHeaders(), 'Content-Type': 'image/jpeg' },
+    body: blob,
+  });
+  if (!response.ok) throw new Error(`Image upload failed: ${response.status}`);
+  return `${SUPABASE_URL}/storage/v1/object/public/plant-images/${name}`;
 }
 
 // A plant that no forest uses any more is removed from the database.
@@ -248,15 +435,17 @@ function plantImage(plant) {
   return wrapper;
 }
 
-// Reads an image file and scales it down so it fits comfortably in local storage.
-async function fileToDataUrl(file) {
+// Scales an image file down, then stores it (cloud bucket, or embedded in local data) and returns its URL.
+async function fileToImageUrl(file) {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.85);
+  if (!cloudEnabled) return canvas.toDataURL('image/jpeg', 0.85);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+  return uploadImage(blob);
 }
 
 function detailsForm(plant, idPrefix, onDone) {
@@ -311,11 +500,11 @@ function detailsForm(plant, idPrefix, onDone) {
     const file = fileInput.files[0];
     if (!file) return;
     try {
-      imageUrl = await fileToDataUrl(file);
+      imageUrl = await fileToImageUrl(file);
       urlInput.value = '';
       showPreview();
     } catch {
-      imageStatus.textContent = 'That file could not be read as an image.';
+      imageStatus.textContent = 'That image could not be used.';
     }
   });
 
@@ -700,7 +889,7 @@ function plantForm(forest, index) {
   return form;
 }
 
-document.getElementById('add-forest').addEventListener('submit', (event) => {
+addForestForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const name = form.elements.forest.value.trim();
@@ -717,4 +906,22 @@ document.getElementById('add-forest').addEventListener('submit', (event) => {
   render();
 });
 
-render();
+async function init() {
+  if (cloudEnabled) {
+    setSyncStatus('Loading from the cloud...');
+    try {
+      await loadFromCloud();
+    } catch (error) {
+      console.error(error);
+      setSyncStatus('Could not load from the cloud. Check your connection and reload the page.', true);
+      return;
+    }
+    setSyncStatus('');
+  } else {
+    loadLocal();
+  }
+  addForestForm.hidden = false;
+  render();
+}
+
+init();

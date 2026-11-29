@@ -255,3 +255,11 @@ a:focus-visible {
   color: #4a6355;
   font-size: 0.9rem;
 }
+
+.status.error {
+  color: #a32d2d;
+}
+
+[hidden] {
+  display: none !important;
+}

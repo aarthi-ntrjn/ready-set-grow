@@ -7,6 +7,9 @@
 -- SECURITY: by design, anyone with the project URL and public (anon) key can read,
 -- add, change and delete all data, with no login. Take backups (Database > Backups,
 -- or export the tables) because any visitor can delete everything.
+--
+-- If you ran an earlier version of this file, also run:
+--   alter table public.plants add column if not exists image_checked boolean not null default false;
 
 create table public.forests (
   id uuid primary key default gen_random_uuid(),
@@ -24,6 +27,7 @@ create table public.plants (
   family text not null default '',
   description text not null default '',
   image_url text not null default '',
+  image_checked boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
