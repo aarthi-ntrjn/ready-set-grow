@@ -2,6 +2,7 @@
 
 const modelStatus = document.querySelector("#model-status");
 const predictionStatus = document.querySelector("#prediction-status");
+const predictionLoading = document.querySelector("#prediction-loading");
 const imageInput = document.querySelector("#plant-images");
 const preview = document.querySelector("#image-preview");
 const recognizeButton = document.querySelector("#recognize-button");
@@ -177,15 +178,17 @@ form.addEventListener("submit", async (event) => {
 
   isAnalyzing = true;
   updateButton();
-  setStatus(predictionStatus, `Analyzing ${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"}\u2026`);
+  predictionLoading.hidden = false;
+  setStatus(predictionStatus, `Loading\u2026 Analyzing ${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"}\u2026`);
   results.hidden = false;
   imageResults.replaceChildren();
 
   try {
     let failedPredictions = 0;
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     for (const [index, selectedImage] of selectedImages.entries()) {
-      setStatus(predictionStatus, `Analyzing photo ${index + 1} of ${selectedImages.length}\u2026`);
+      setStatus(predictionStatus, `Loading\u2026 Analyzing photo ${index + 1} of ${selectedImages.length}\u2026`);
       const { card, predictionList } = createPredictionCard(selectedImage);
       imageResults.append(card);
 
@@ -218,6 +221,7 @@ form.addEventListener("submit", async (event) => {
       : `Finished analyzing ${selectedImages.length} photo${selectedImages.length === 1 ? "" : "s"}.`;
     setStatus(predictionStatus, message, failedPredictions > 0);
   } finally {
+    predictionLoading.hidden = true;
     isAnalyzing = false;
     updateButton();
   }

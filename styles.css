@@ -415,6 +415,46 @@ a:focus-visible {
   color: #a32d2d;
 }
 
+.prediction-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #285d3b;
+  font-weight: 600;
+}
+
+.sprout-loader {
+  display: flex;
+  align-items: end;
+  gap: 0.2rem;
+  height: 2.5rem;
+  font-size: 1.5rem;
+}
+
+.sprout-loader span {
+  animation: sprout-bounce 1s ease-in-out infinite alternate;
+  transform-origin: bottom center;
+}
+
+.sprout-loader span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.sprout-loader span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes sprout-bounce {
+  from { transform: translateY(0) scale(0.75); }
+  to { transform: translateY(-0.5rem) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprout-loader span {
+    animation: none;
+  }
+}
+
 .upload-control {
   display: grid;
   gap: 0.5rem;

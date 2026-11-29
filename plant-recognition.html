@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Identify a plant | Ready, Set, Grow!</title>
-  <link rel="stylesheet" href="styles.css?v=photo-selection-1">
+  <link rel="stylesheet" href="styles.css?v=sprout-loading-1">
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js" defer></script>
   <script src="model-config.js" defer></script>
-  <script src="plant-recognition.js?v=photo-selection-1" defer></script>
+  <script src="plant-recognition.js?v=sprout-loading-1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -32,6 +32,11 @@
         <button class="recognize-button" id="recognize-button" type="submit" disabled>Identify plants</button>
       </form>
       <p id="prediction-status" class="recognition-status" role="status" aria-live="polite"></p>
+      <div id="prediction-loading" class="prediction-loading" aria-hidden="true" hidden>
+        <div class="sprout-loader">
+          <span>&#127793;</span><span>&#127793;</span><span>&#127793;</span>
+        </div>
+      </div>
     </section>
 
     <section class="recognition-results" id="recognition-results" aria-labelledby="results-heading" aria-live="polite" hidden>
